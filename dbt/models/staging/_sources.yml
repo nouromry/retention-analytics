@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: >
+      The Olist CSVs exactly as they arrive, loaded by pipelines/load_raw.py. Every column is
+      text, plus _source_file and _loaded_at.
+    tables:
+      - name: customers
+        description: One row per customer_id. Olist creates one customer_id per order.
+      - name: geolocation
+        description: Latitude/longitude points per zip prefix; many points (and repeats) per zip.
+      - name: orders
+        description: One row per order, with its status and timestamps.
+      - name: order_items
+        description: One row per item in an order.
+      - name: order_payments
+        description: One row per payment; an order can be split over several payments.
+      - name: order_reviews
+        description: Customer reviews. The same review_id can appear on several orders.
+      - name: products
+        description: Product catalogue. Keeps the source's "lenght" typo in two column names.
+      - name: sellers
+        description: One row per seller.
+      - name: category_translation
+        description: Portuguese to English product category names.

@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: int_order_items_agg
+    description: Basket totals, one row per order that has items.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_order_payments_agg
+    description: Payment totals, one row per order that has payments.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: main_payment_type
+        description: Type of the largest payment of the order.
+
+  - name: int_order_reviews
+    description: One review per order, the latest answered.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_zip_geolocation
+    description: One row per zip prefix, with its average position and most common city and state.
+    columns:
+      - name: zip_code_prefix
+        data_tests: [unique, not_null]
+      - name: lat
+        data_tests:
+          - value_between:
+              arguments:
+                min: var('brazil_lat_min')
+                max: var('brazil_lat_max')
+      - name: lng
+        data_tests:
+          - value_between:
+              arguments:
+                min: var('brazil_lng_min')
+                max: var('brazil_lng_max')
+
+  - name: int_orders_enriched
+    description: >
+      One row per order, every status, with the customer, basket, payment and review. Defines
+      is_revenue_order and the delivery metrics once for every mart.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+      - name: is_revenue_order
+        description: The status is not in the non_revenue_statuses var and the order has items.
+        data_tests: [not_null]
+
+  - name: int_customer_orders
+    description: >
+      Revenue orders numbered per customer_unique_id, by order and by purchase. A purchase is
+      one person on one calendar day.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: order_number
+        description: 1 for the customer's first revenue order.
+        data_tests: [not_null]
+      - name: purchase_number
+        description: >
+          1 for the customer's first purchase day. Orders of the same day share the number.
+        data_tests: [not_null]
+      - name: previous_purchase_date
+        description: The customer's previous purchase day. NULL for the first purchase.

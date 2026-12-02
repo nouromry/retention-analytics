@@ -1,0 +1,17 @@
+version: 2
+
+data_tests:
+  - name: assert_monthly_revenue_matches_orders
+    description: In every month, revenue in metrics_monthly equals the revenue orders in fct_orders.
+  - name: assert_customer_orders_match_orders
+    description: The sum of n_orders in dim_customers equals the number of revenue orders.
+  - name: assert_item_values_match_orders
+    description: For every order, the items in fct_order_items add up to order_value in fct_orders.
+  - name: assert_revenue_orders_have_a_customer
+    description: Every revenue order belongs to a person in dim_customers.
+  - name: assert_delivered_after_purchase
+    description: No order without has_date_issue is delivered before it was purchased.
+  - name: assert_window_customers_have_a_cohort
+    description: Every customer with a revenue order in the analysis window has a cohort_month.
+  - name: assert_purchase_number_within_order_number
+    description: purchase_number is never above order_number, and both are set or both are NULL.

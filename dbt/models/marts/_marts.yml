@@ -1,0 +1,450 @@
+version: 2
+
+# Tests with the tag real_data have limits taken from the full Olist files (row counts, shares of
+# known issues). They make no sense on the handful of fake rows pytest uses, so pytest skips them.
+
+models:
+  - name: fct_orders
+    description: >
+      One row per order, every status. Revenue is order_value (item prices + freight) of the
+      orders where is_revenue_order is true. All money is in BRL.
+    data_tests:
+      # 99,441 rows
+      - row_count_between:
+          arguments:
+            min: 90000
+            max: 110000
+          config:
+            tags: [real_data]
+      # 8 orders, 0.008%
+      - known_issue:
+          name: known_issue_orders_with_date_issue
+          description: >
+            Orders with impossible or missing dates. Their delivery metrics are NULL.
+          arguments:
+            condition: "has_date_issue"
+            error_above_pct: 0.05
+          config:
+            tags: [real_data]
+      # 259 orders, 0.26%
+      - known_issue:
+          name: known_issue_payment_differs_from_order_value
+          description: >
+            Revenue orders where the payments differ from order_value by more than R$ 0.05.
+          arguments:
+            condition: "is_revenue_order and abs(order_value - payment_value) > 0.05"
+            error_above_pct: 0.5
+          config:
+            tags: [real_data]
+    columns:
+      - name: order_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Olist's per-order customer key. Do not count customers with it.
+      - name: customer_unique_id
+        description: The real person. Joins to dim_customers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_unique_id
+      - name: order_status
+        description: Status in the source (delivered, shipped, canceled, unavailable, ...).
+      - name: is_revenue_order
+        description: The status is not canceled or unavailable, and the order has at least one item.
+        data_tests: [not_null]
+      - name: purchased_at
+        description: When the customer placed the order.
+      - name: purchase_date
+        description: Day of purchase. Joins to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: purchase_month
+        description: First day of the purchase month.
+      - name: is_in_analysis_window
+        description: Purchased between the analysis_start and analysis_end vars, both included.
+      - name: order_number
+        description: >
+          Position among the person's revenue orders, 1 = first. Counts the whole history, also
+          orders before the analysis window. NULL when not a revenue order.
+      - name: is_first_order
+        description: order_number is 1. NULL when not a revenue order.
+      - name: days_since_previous_order
+        description: Days since the person's previous revenue order. NULL for the first one.
+      - name: purchase_number
+        description: >
+          Position among the person's purchases, 1 = first. A purchase is one person on one
+          calendar day, so orders of the same day share the number. Counts the whole history.
+          NULL when not a revenue order.
+      - name: is_first_purchase
+        description: >
+          purchase_number is 1. True for every order of the first purchase day, so count distinct
+          customers, not rows. NULL when not a revenue order.
+      - name: days_since_previous_purchase
+        description: >
+          Whole days since the person's previous purchase day, at least 1. NULL for the first
+          purchase.
+      - name: n_items
+        description: Number of items, 0 when the order has none.
+      - name: n_products
+        description: Number of different products.
+      - name: n_sellers
+        description: Number of different sellers.
+      - name: items_value
+        description: Sum of item prices, without freight.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: freight_value
+        description: Sum of freight.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: order_value
+        description: items_value + freight_value. This is the revenue definition.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: payment_value
+        description: >
+          Sum of the payments. Kept apart from order_value because the two do not always match.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: main_payment_type
+        description: Type of the largest payment.
+      - name: max_installments
+        description: Highest number of installments among the payments.
+      - name: used_voucher
+        description: At least one payment was a voucher.
+      - name: is_delivered
+        description: The status is 'delivered'.
+      - name: has_date_issue
+        description: >
+          Delivered before purchase, approved before purchase, or status 'delivered' without a
+          delivery date.
+      - name: days_to_deliver
+        description: Days from purchase to delivery. Only for delivered orders without a date issue.
+      - name: days_late
+        description: >
+          Calendar days between the promised and the real delivery date. Negative = early, 0 = on
+          the promised day. NULL in the same cases as days_to_deliver.
+      - name: is_late
+        description: days_late is above 0. NULL in the same cases as days_to_deliver.
+      - name: review_score
+        description: Score from 1 to 5 of the order's latest answered review. NULL without a review.
+        data_tests:
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+      - name: has_review_comment
+        description: That review has a title or a message. NULL without a review.
+
+  - name: fct_order_items
+    description: One row per item, with the date, status and flags of its order.
+    data_tests:
+      # 112,650 rows
+      - row_count_between:
+          arguments:
+            min: 100000
+            max: 125000
+          config:
+            tags: [real_data]
+    columns:
+      - name: order_item_key
+        description: Primary key, order_id + '-' + order_item_id.
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: Joins to fct_orders.
+        data_tests: [not_null]
+      - name: order_item_id
+        description: Position of the item in the order, from 1.
+      - name: product_id
+        description: Joins to dim_products.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: seller_id
+        description: Joins to dim_sellers.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_id
+      - name: purchase_date
+        description: Purchase day of the order. NULL would mean an item without an order.
+        data_tests: [not_null]
+      - name: is_revenue_order
+        description: Copied from fct_orders. Filter on it before summing item_value as revenue.
+      - name: is_in_analysis_window
+        description: Copied from fct_orders.
+      - name: price
+        description: Item price, without freight.
+        data_tests:
+          - non_negative
+      - name: freight_value
+        description: Freight of this item.
+        data_tests:
+          - non_negative
+      - name: item_value
+        description: price + freight_value. Adds up to order_value.
+        data_tests:
+          - non_negative
+
+  - name: dim_customers
+    description: >
+      One row per person (customer_unique_id). The order figures use revenue orders only and the
+      whole history, not only the analysis window.
+    data_tests:
+      # 96,096 rows
+      - row_count_between:
+          arguments:
+            min: 87000
+            max: 106000
+          config:
+            tags: [real_data]
+      # 269 customers, 0.28%
+      - known_issue:
+          name: known_issue_customers_without_coordinates
+          description: >
+            Customers whose zip prefix has no usable point in the geolocation file.
+          arguments:
+            condition: "lat is null or lng is null"
+            error_above_pct: 0.5
+          config:
+            tags: [real_data]
+    columns:
+      - name: customer_unique_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: zip_code_prefix
+        description: First 5 digits of the zip code of the latest order (any status), as text.
+      - name: city
+        description: City of the latest order, lower case without accents.
+      - name: state
+        description: Two-letter state code of the latest order.
+      - name: lat
+        description: Average latitude of the zip prefix. NULL when the zip has no known position.
+        data_tests:
+          - value_between:
+              arguments:
+                min: var('brazil_lat_min')
+                max: var('brazil_lat_max')
+      - name: lng
+        description: Average longitude of the zip prefix. NULL when the zip has no known position.
+        data_tests:
+          - value_between:
+              arguments:
+                min: var('brazil_lng_min')
+                max: var('brazil_lng_max')
+      - name: n_orders
+        description: Number of revenue orders, 0 if none.
+        data_tests: [not_null]
+      - name: n_purchases
+        description: >
+          Number of different days with a revenue order, 0 if none. This is the retention count.
+        data_tests: [not_null]
+      - name: first_order_at
+        description: First revenue order. NULL if none.
+      - name: last_order_at
+        description: Latest revenue order. NULL if none.
+      - name: cohort_month
+        description: Month of the first revenue order. NULL if none.
+      - name: lifetime_value
+        description: Sum of order_value to date, 0 if none. Past revenue, not a prediction.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: avg_order_value
+        description: Average order_value. NULL if no revenue orders.
+      - name: avg_review_score
+        description: Average review score of the revenue orders that have a review.
+      - name: n_late_deliveries
+        description: Number of revenue orders delivered after the promised day.
+      - name: is_repeat_customer
+        description: n_purchases is above 1, so the person came back on another day.
+        data_tests: [not_null]
+
+  - name: dim_products
+    description: One row per product.
+    data_tests:
+      # 32,951 rows
+      - row_count_between:
+          arguments:
+            min: 30000
+            max: 36000
+          config:
+            tags: [real_data]
+      # 610 products, 1.85%
+      - known_issue:
+          name: known_issue_products_without_category
+          description: >
+            Products without a category in the source, shown as 'unknown'.
+          arguments:
+            condition: "category = 'unknown'"
+            error_above_pct: 3
+          config:
+            tags: [real_data]
+      # 13 products, 0.04%
+      - known_issue:
+          name: known_issue_products_without_translation
+          description: >
+            Products that keep their Portuguese category because it has no English name.
+          arguments:
+            condition: "category <> 'unknown' and not has_translation"
+            error_above_pct: 0.2
+          config:
+            tags: [real_data]
+    columns:
+      - name: product_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: category
+        description: English category, else the Portuguese one, else 'unknown'.
+        data_tests:
+          - not_null
+          - not_empty_string
+      - name: has_translation
+        description: The category has an English name.
+      - name: weight_g
+        description: Weight in grams. NULL when missing or 0 in the source.
+      - name: volume_cm3
+        description: Length x height x width. NULL when one of them is missing.
+
+  - name: dim_sellers
+    description: One row per seller.
+    data_tests:
+      # 3,095 rows
+      - row_count_between:
+          arguments:
+            min: 2800
+            max: 3400
+          config:
+            tags: [real_data]
+      # 7 sellers, 0.23%
+      - known_issue:
+          name: known_issue_sellers_without_coordinates
+          description: >
+            Sellers whose zip prefix has no usable point in the geolocation file.
+          arguments:
+            condition: "lat is null or lng is null"
+            error_above_pct: 0.5
+          config:
+            tags: [real_data]
+    columns:
+      - name: seller_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: lat
+        description: Average latitude of the zip prefix. NULL when the zip has no known position.
+        data_tests:
+          - value_between:
+              arguments:
+                min: var('brazil_lat_min')
+                max: var('brazil_lat_max')
+      - name: lng
+        description: Average longitude of the zip prefix. NULL when the zip has no known position.
+        data_tests:
+          - value_between:
+              arguments:
+                min: var('brazil_lng_min')
+                max: var('brazil_lng_max')
+
+  - name: dim_date
+    description: One row per day, for every full year that has orders.
+    data_tests:
+      # 3 full years, one of them a leap year
+      - row_count_between:
+          arguments:
+            min: 1096
+            max: 1096
+          config:
+            tags: [real_data]
+    columns:
+      - name: date_day
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: year_month
+        description: Month as text, for example 2017-03.
+      - name: month_start
+        description: First day of the month.
+      - name: week_start
+        description: Monday of the week.
+      - name: day_of_week
+        description: ISO number, 1 = Monday to 7 = Sunday.
+      - name: is_weekend
+        description: Saturday or Sunday.
+      - name: is_in_analysis_window
+        description: Between the analysis_start and analysis_end vars, both included.
+
+  - name: metrics_monthly
+    description: >
+      One row per month of dim_date. Counts and sums are 0 in a month without orders; rates and
+      averages are NULL. Do not add up active_customers or returning_customers over months, a
+      person can be in several. Use fct_orders for period totals.
+    data_tests:
+      # 3 full years
+      - row_count_between:
+          arguments:
+            min: 36
+            max: 36
+          config:
+            tags: [real_data]
+    columns:
+      - name: month_start
+        description: Primary key, first day of the month.
+        data_tests: [unique, not_null]
+      - name: is_in_analysis_window
+        description: True only when every day of the month is in the analysis window.
+        data_tests: [not_null]
+      - name: orders
+        description: Revenue orders.
+      - name: revenue
+        description: Sum of order_value (item prices + freight) of revenue orders.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: items_revenue
+        description: Sum of item prices of revenue orders, without freight.
+      - name: active_customers
+        description: People with at least one revenue order in the month.
+      - name: new_customers
+        description: People whose first purchase is in the month.
+      - name: returning_customers
+        description: >
+          People with a purchase in the month that is not their first. Someone whose first and
+          second purchases are in the same month is both new and returning, so new + returning
+          can be above active_customers.
+      - name: avg_order_value
+        description: revenue / orders.
+      - name: repeat_order_share
+        description: Share of revenue orders that are not the person's first (0 to 1).
+      - name: repeat_purchase_share
+        description: >
+          Share of purchases (person + day) that are not the person's first (0 to 1). Use this one
+          for retention; repeat_order_share also counts split checkouts.
+      - name: late_delivery_rate
+        description: >
+          Late orders / delivered orders without a date issue, among revenue orders (0 to 1). By
+          purchase month, not delivery month.
+      - name: avg_days_to_deliver
+        description: Average days from purchase to delivery, by purchase month.
+      - name: avg_review_score
+        description: Average review score of the revenue orders that have a review.
+      - name: all_orders
+        description: Orders of every status.
+      - name: canceled_orders
+        description: Orders with status 'canceled' ('unavailable' is not included).
+      - name: cancel_rate
+        description: canceled_orders / all_orders (0 to 1).

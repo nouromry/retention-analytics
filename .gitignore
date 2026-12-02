@@ -1,0 +1,26 @@
+# data never goes into git
+data/*
+!data/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/.user.yml
+logs/
+
+# notebooks
+.ipynb_checkpoints/
+
+# env / secrets
+.env
+kaggle.json

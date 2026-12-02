@@ -1,0 +1,47 @@
+name: retention_analytics
+version: "0.2.0"
+config-version: 2
+profile: retention_analytics
+
+# the `arguments:` block used by the tests needs this version
+require-dbt-version: ">=1.10.5"
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "logs"]
+
+vars:
+  # Analysis window, both days included. Orders exist from 2016-09 to 2018-10, but only
+  # these 19 months are complete. Before it there are 329 orders over four months. In August
+  # 2018 orders fade from 256 a day to 1 a day, so the export is incomplete, and after it
+  # there are 20 orders, 19 of them canceled and none delivered.
+  analysis_start: "2017-01-01"
+  analysis_end: "2018-07-31"
+  # An order with one of these statuses never counts as revenue.
+  non_revenue_statuses: ["canceled", "unavailable"]
+  # Bounding box of Brazil. Staging drops the points outside it and the tests check the same box.
+  # The east limit is -32, not the mainland's -34, to keep the island of Fernando de Noronha.
+  brazil_lat_min: -34
+  brazil_lat_max: 5.5
+  brazil_lng_min: -74
+  brazil_lng_max: -32
+
+models:
+  retention_analytics:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+data_tests:
+  retention_analytics:
+    # The rows that fail a test are kept in the schema test_failures, one table per test.
+    +store_failures: true
+    +schema: test_failures

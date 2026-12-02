@@ -1,0 +1,209 @@
+# Customer Revenue & Retention Analytics
+
+An end-to-end analytics platform on the [Olist Brazilian e-commerce dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+(~100K real orders, 9 linked tables) that answers the questions every customer business asks:
+
+1. **Who are our customers** and how do they segment?
+2. **Who stops buying, and why?** (retention cohorts, churn drivers)
+3. **What is each customer worth?** (customer lifetime value)
+4. **What will next quarter look like?** (revenue forecast)
+5. **What should we change?** (what-if simulations, A/B test analysis)
+
+## Status
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Raw ingestion into DuckDB + data profiling | ✅ done |
+| 2 | dbt models (staging → star schema → metrics) | ✅ done |
+| 3 | Data-quality tests in CI | ✅ done |
+| 4 | Orchestration with Dagster | ⏳ |
+| 5 | Cohorts, RFM, CLV, churn drivers, forecast | ⏳ |
+| 6 | What-if simulator + A/B testing toolkit | ⏳ |
+| 7 | Streamlit dashboard | ⏳ |
+| 8 | AI analyst (questions → SQL on documented marts) | ⏳ |
+| 9 | Docker, deployment, write-up | ⏳ |
+
+## Quick start
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+
+python -m pipelines.download       # Olist CSVs -> data/raw_csv/
+python -m pipelines.load_raw       # CSVs -> data/warehouse.duckdb, schema raw
+python -m pipelines.profile_raw    # -> docs/raw_profile.md
+dbt build --project-dir dbt --profiles-dir dbt   # models + data tests, run from the root
+python -m pipelines.dq_report      # -> docs/data_quality.md
+python -m pytest -q                # tests (no download needed)
+```
+
+With `make`: `make install all test`. `make dq` runs the dbt build and the
+data-quality report, `make dbt-docs` opens the documentation of every model.
+
+**Kaggle login:** if the download asks for credentials, create a token at
+kaggle.com → Settings → API → *Create New Token*, and save `kaggle.json` in `~/.kaggle/`
+(Windows: `C:\Users\<you>\.kaggle\`). Or download the zip from the Kaggle page and unzip
+the 9 CSVs into `data/raw_csv/`.
+
+## Phase 1: raw layer
+
+```
+data/raw_csv/*.csv  ──►  pipelines/load_raw.py  ──►  warehouse.duckdb
+                         · header check                 raw.customers, raw.orders, ...
+                         · all columns VARCHAR          raw._load_log
+                         · lineage columns
+                         · one transaction per file
+```
+
+Design choices:
+
+- **Raw means untouched.** Every column is stored as text; types, renames and cleaning
+  happen in dbt staging. This keeps zip prefixes like `01037` intact and means a bad value
+  never stops a load.
+- **Fail early.** Each file's header is compared with the schema in `pipelines/config.py`
+  before anything is written. A renamed or missing column stops the run with a clear error.
+- **Idempotent and traceable.** Re-running replaces the tables; every load is recorded in
+  `raw._load_log` with the file's SHA-256 and row count, and every row carries
+  `_source_file` and `_loaded_at`.
+
+Profiling (`notebooks/01_raw_profiling.ipynb`, `docs/raw_profile.md`) measures missing
+values, duplicate keys, broken links between tables, impossible dates and first business
+signals (repeat rate, late deliveries vs review scores). Each finding becomes a cleaning
+rule or a test in the next phases.
+
+## Phase 2: dbt models
+
+```
+raw            staging (views)        intermediate (views)        marts (tables)
+9 tables  ──►  stg_* (9 models)  ──►  int_order_items_agg    ──►  fct_orders       fct_order_items
+all text       · types                int_order_payments_agg      dim_customers    dim_products
+               · clean text, zips     int_order_reviews           dim_sellers      dim_date
+               · one row per key      int_zip_geolocation                │
+                                      int_orders_enriched                ▼
+                                      int_customer_orders         metrics_monthly
+```
+
+- **Staging** fixes types and formats, one model per raw table.
+- **Intermediate** brings everything to one row per order. The business rules (what is a
+  revenue order, what is late) are written once, in `int_orders_enriched`.
+- **Marts** are the star schema that the next phases query. Every key is tested for
+  uniqueness and missing values, and the links between facts and dimensions are tested too.
+
+### Definitions
+
+| Term | Meaning |
+|---|---|
+| Customer | One `customer_unique_id`. Olist creates a new `customer_id` for every order, so it can't be used to count people. |
+| Revenue order | The status is not `canceled` or `unavailable`, and the order has at least one item. |
+| Revenue | Item prices + freight of revenue orders (`order_value`), in BRL. What was paid is kept separately as `payment_value`. |
+| Purchase | One customer on one **calendar day**, whatever the number of revenue orders. Olist can split one checkout into several orders, and coming back the same day isn't retention. |
+| Cohort | The month of a customer's first purchase, over the whole history. |
+| Repeat customer | Purchases on more than one day (`n_purchases > 1`). |
+| Order-level repeat rate | Secondary figure: customers with more than one revenue order (`n_orders > 1`), split checkouts included. It is higher, and it is close to what `docs/raw_profile.md` reports. |
+| New / returning customer | In a month: the customer's first purchase is in it / a later purchase is in it. Someone can be both in the same month. |
+| Late delivery | Delivered on a later **calendar day** than promised. Measured only on delivered orders with usable dates. |
+| Analysis window | 2017-01-01 to 2018-07-31, the 19 months with complete data. Orders outside it stay in the marts with `is_in_analysis_window = false`. |
+
+The window, the non-revenue statuses and the bounding box of Brazil are variables in
+`dbt/dbt_project.yml`.
+
+### Cleaning decisions
+
+| Problem in the raw data | Size | What the models do |
+|---|---|---|
+| Incomplete months at both ends | 329 orders from 2016-09 to 2016-12 (none in November); August 2018 fades from 256 orders on the 20th to 1 on the 31st; 20 orders after that, 19 of them canceled and none delivered | Analysis window 2017-01 to 2018-07; 92,580 of 99,441 orders are inside. The others stay in the tables |
+| One checkout split into several orders | 283 revenue orders have exactly the same time as the customer's previous one; 930 are on the same day | Retention counts purchase days, not orders |
+| `customer_id` changes with every order | 99,441 ids for 96,096 people | All customer metrics use `customer_unique_id` |
+| One `review_id` on several orders | 789 ids, 1,603 rows | The key is `review_id` + `order_id`, so every order keeps its review |
+| Several reviews for one order | 547 orders | `int_order_reviews` keeps the latest answered |
+| Orders without items | 775 (603 unavailable, 164 canceled, 8 other) | Kept in `fct_orders`, but not revenue orders |
+| Canceled or unavailable orders that do have items | 467 orders, R$ 108,026 | Not counted as revenue |
+| Status "delivered" without a delivery date | 8 orders | `has_date_issue = true`, delivery metrics are NULL |
+| Delivered or approved before purchase | 0 orders | The same flag covers both if they ever appear (the fake test data has an order delivered before purchase) |
+| The promised delivery date is stored as midnight | 1,292 orders arrived on the promised day, but after 00:00 | Compare calendar days: 6,534 late orders instead of 7,826 |
+| Products without a category | 610 of 32,951 | Category `unknown` |
+| Categories without an English name | 2 categories, 13 products | Use the Portuguese name, `has_translation = false` |
+| Product weight of 0 g | 4 products | Treated as missing |
+| Coordinates outside Brazil | 31 of 1,000,163 points | Dropped. The eastern limit is longitude -32, so the 11 points on the island of Fernando de Noronha stay |
+| Cities written with and without accents | 73,437 geolocation rows | Accents removed, to match the customers file |
+| Zip prefixes without a known position | 269 customers, 7 sellers | Kept, with NULL `lat` and `lng` |
+| Payments that don't match the order value | 259 of 98,199 revenue orders differ by more than R$ 0.05 | Revenue comes from the items; `payment_value` is a separate column |
+
+### Results for the analysis window
+
+| Metric | Value |
+|---|---|
+| Revenue | R$ 14,686,733.23 (91,484 orders) |
+| Customers | 88,494 |
+| Repeat-customer rate (by purchase day) | **2.12%** (1,880 customers) |
+| Order-level repeat rate | 3.04% (2,690 customers) |
+| Late-delivery rate | 6.83% (6,138 of 89,852 delivered orders) |
+
+Both repeat rates count what happened inside the window.
+
+## Data quality
+
+Every `dbt build` checks the data while it builds it: a model is only built when the tests of the
+models before it have no errors. The last real run:
+
+> **132 tests: 126 passed, 6 warnings, 0 failed, 0 skipped**
+
+| Rule | Tests | Catches |
+|---|---|---|
+| Keys: `unique`, `not_null`, `not_empty_string` | 83 | Duplicates, missing ids, and amounts that could not be read as a number |
+| Links: `relationships` | 5 | An order without its customer, an item without its product |
+| Values: `non_negative`, `value_between`, `accepted_values` | 24 | Negative money, review scores outside 1-5, coordinates outside Brazil, a new status or payment type |
+| Volume: `row_count_between` | 7 | A load that is cut short or doubled |
+| Business rules: one SQL file each in `dbt/tests/` | 7 | Tables that disagree: monthly revenue vs orders, items vs orders, customers vs orders, cohorts, purchase numbers, delivery dates |
+| Known issues: `known_issue` | 6 | Imperfect source data getting worse |
+
+The custom rules are in `dbt/macros/tests/`; no dbt package is used.
+
+**Error or warning?**
+
+- **Error**: the data can't be trusted. dbt reports a failure and doesn't update the models
+  that depend on that data. This is the default.
+- **Warning**: the source is imperfect, we know it, and the models handle it. Each of these rules
+  has a limit, a share of the table's rows set above what the real data has today. Over the limit,
+  the warning becomes an error.
+
+| Known issue | Today | Error above |
+|---|---|---|
+| Products without a category | 610 (1.85%) | 3% |
+| Products whose category has no English name | 13 (0.04%) | 0.2% |
+| Customers without coordinates | 269 (0.28%) | 0.5% |
+| Sellers without coordinates | 7 (0.23%) | 0.5% |
+| Payments different from the order value | 259 (0.26%) | 0.5% |
+| Orders with a date issue | 8 (0.008%) | 0.05% |
+
+**Reading [docs/data_quality.md](docs/data_quality.md)** (written by `make dq`)
+
+1. The summary line says if anything failed. "Skipped" tests did not run, because something before
+   them failed.
+2. "Needs attention" lists everything that did not pass, worst first, with the number of failing
+   rows.
+3. The last column there is a table with those rows, for example
+   `select * from test_failures.known_issue_orders_with_date_issue`.
+4. "All tests" has every rule, with its model and severity.
+
+**In CI**, every push runs `ruff`, `sqlfluff` and `pytest`. There is no Kaggle data there: `pytest`
+builds the dbt project on small fake files. It also breaks those files on purpose and checks that
+the rules notice. Row counts and known-issue limits only make sense on the full data, so the normal
+fixture build skips them (tag `real_data`).
+
+## Project layout
+
+```
+pipelines/      config.py · download.py · load_raw.py · profile_raw.py · dq_report.py
+notebooks/      01_raw_profiling.ipynb
+tests/          fake Olist files with planted problems + tests
+docs/           generated reports: raw data profile, data quality
+dbt/            models (staging, intermediate, marts) · macros · tests · profiles.yml
+analysis/ app/  next phases
+```
+
+## Data
+
+Olist dataset, released by Olist on Kaggle under CC BY-NC-SA 4.0. Data files are not
+committed to this repository.

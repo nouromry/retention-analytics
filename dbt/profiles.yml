@@ -1,0 +1,10 @@
+# Run dbt from the project root, so the relative path below points to data/warehouse.duckdb:
+#   dbt build --project-dir dbt --profiles-dir dbt
+retention_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('RA_WAREHOUSE', 'data/warehouse.duckdb') }}"
+      schema: main
+      threads: 4

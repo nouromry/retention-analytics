@@ -1,0 +1,180 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: One row per customer_id (one per order). Use customer_unique_id for people.
+    columns:
+      - name: customer_id
+        description: Olist's per-order customer key.
+        data_tests:
+          - unique
+          - not_null
+          - not_empty_string
+      - name: customer_unique_id
+        description: The real person. Use this one for retention.
+        data_tests:
+          - not_null
+          - not_empty_string
+      - name: zip_code_prefix
+        description: First 5 digits of the zip code, as text, with leading zeros.
+
+  - name: stg_geolocation
+    description: Typed points inside Brazil. No key; repeated points are kept.
+    columns:
+      - name: zip_code_prefix
+        data_tests: [not_null]
+      - name: city
+        description: Lower case, without accents, to match the spelling used in customers.
+      - name: lat
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: var('brazil_lat_min')
+                max: var('brazil_lat_max')
+      - name: lng
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: var('brazil_lng_min')
+                max: var('brazil_lng_max')
+
+  - name: stg_orders
+    description: One row per order, every status.
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+          - not_empty_string
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: purchased_at
+        data_tests: [not_null]
+      - name: estimated_delivery_at
+        description: Delivery date promised to the customer. Always midnight, so really a date.
+      - name: is_delivered
+        description: The status is 'delivered'.
+      - name: has_date_issue
+        description: >
+          Delivered before purchase, approved before purchase, or status 'delivered' without a
+          delivery date. Delivery metrics are not computed for these orders.
+      - name: order_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - created
+                  - approved
+                  - invoiced
+                  - processing
+                  - shipped
+                  - delivered
+                  - canceled
+                  - unavailable
+
+  - name: stg_order_items
+    description: One row per order_id + order_item_id.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "order_id || '-' || order_item_id"
+      - not_null:
+          arguments:
+            column_name: "order_id || '-' || order_item_id"
+    columns:
+      - name: price
+        description: Item price in BRL, without freight.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: freight_value
+        description: Freight charged for this item, in BRL.
+        data_tests:
+          - not_null
+          - non_negative
+
+  - name: stg_order_payments
+    description: One row per order_id + payment_sequential.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "order_id || '-' || payment_sequential"
+      - not_null:
+          arguments:
+            column_name: "order_id || '-' || payment_sequential"
+    columns:
+      - name: payment_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - credit_card
+                  - boleto
+                  - voucher
+                  - debit_card
+                  - not_defined
+      - name: payment_value
+        data_tests:
+          - not_null
+          - non_negative
+
+  - name: stg_order_reviews
+    description: >
+      One row per review_id + order_id, because one review_id can belong to several orders.
+      Only scores from 1 to 5.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "review_id || '-' || order_id"
+      - not_null:
+          arguments:
+            column_name: "review_id || '-' || order_id"
+    columns:
+      - name: has_comment
+        description: The review has a title or a message.
+      - name: review_score
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+
+  - name: stg_products
+    description: One row per product.
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+          - not_empty_string
+      - name: category_name_pt
+        description: Portuguese category name; NULL when the source has none.
+      - name: weight_g
+        description: Weight in grams. 0 in the source is treated as unknown (NULL).
+
+  - name: stg_sellers
+    description: One row per seller.
+    columns:
+      - name: seller_id
+        data_tests:
+          - unique
+          - not_null
+          - not_empty_string
+
+  - name: stg_category_translation
+    description: One row per Portuguese category name.
+    columns:
+      - name: category_name_pt
+        data_tests: [unique, not_null]
+      - name: category_name_en
+        data_tests: [not_null]

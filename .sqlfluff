@@ -1,0 +1,35 @@
+[sqlfluff]
+dialect = duckdb
+# The jinja templater only needs the files in this repo: no dbt project to compile, no warehouse.
+templater = jinja
+max_line_length = 110
+# structure.column_order: our selects group columns by theme (keys, money, delivery), not by
+#   simple columns first.
+# structure.using: `using (order_id)` is shorter than `on` and keeps a single key column.
+exclude_rules = structure.column_order, structure.using
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = true
+load_macros_from_path = dbt/macros
+
+[sqlfluff:layout:type:comma]
+line_position = trailing
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:references.keywords]
+# column names of dim_date
+ignore_words = year, quarter, month, year_month

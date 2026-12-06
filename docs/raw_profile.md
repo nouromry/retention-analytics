@@ -1,6 +1,6 @@
 # Raw data profile
 
-_Generated 2026-12-02 11:05 by `python -m pipelines.profile_raw`._
+_Generated 2026-12-03 09:51 by `python -m pipelines.profile_raw`._
 
 ## Key facts
 
@@ -164,10 +164,8 @@ _Generated 2026-12-02 11:05 by `python -m pipelines.profile_raw`._
 | seller_state | 0 | 0.0 | 23 | 2 | 2 |
 
 ### raw.category_translation
-   
+
 | column | nulls | null_pct | distinct | min_len | max_len |
 |---|---|---|---|---|---|
 | product_category_name | 0 | 0.0 | 71 | 3 | 46 |
 | product_category_name_english | 0 | 0.0 | 71 | 3 | 39 |
-
-

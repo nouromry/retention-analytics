@@ -11,7 +11,8 @@ Rules for the raw layer:
   changed or wrong file fails loudly instead of silently loading garbage.
 - Loading is idempotent: re-running replaces the tables. Each file is loaded inside a
   transaction, so a failure never leaves a half-loaded table behind.
-- Every load is recorded in raw._load_log (file hash, row count, time).
+- Every load is recorded in raw._load_log (file hash, row count, time). With
+  skip_unchanged=True, a table whose file still has the hash of its last load is left alone.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ import hashlib
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -38,6 +39,7 @@ class LoadResult:
     rows: int
     seconds: float
     sha256: str
+    skipped: bool = False  # the file has not changed since the last load
 
 
 def file_sha256(path: Path) -> str:
@@ -82,6 +84,31 @@ def ensure_schema(con: duckdb.DuckDBPyConnection) -> None:
         )
         """
     )
+
+
+def last_loads(con: duckdb.DuckDBPyConnection) -> dict[str, tuple[str, int]]:
+    """Table name -> (file hash, row count) of its last load, for the raw tables that exist."""
+    existing = {r[0] for r in con.execute(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = ?", [RAW_SCHEMA]
+    ).fetchall()}
+    if "_load_log" not in existing:
+        return {}
+    rows = con.execute(
+        f"""SELECT table_name, sha256, row_count FROM {RAW_SCHEMA}._load_log
+            QUALIFY row_number() OVER (
+                PARTITION BY table_name ORDER BY loaded_at DESC, rowid DESC) = 1"""
+    ).fetchall()
+    return {name: (sha, n) for name, sha, n in rows if name in existing}
+
+
+def changed_files(csv_dir: Path = CSV_DIR, warehouse: Path = WAREHOUSE_PATH) -> list[str]:
+    """The CSVs whose content is not what the warehouse was last loaded from."""
+    loaded = {}
+    if warehouse.exists():
+        with duckdb.connect(str(warehouse), read_only=True) as con:
+            loaded = last_loads(con)
+    return [t.file for t in RAW_TABLES
+            if t.name not in loaded or loaded[t.name][0] != file_sha256(csv_dir / t.file)]
 
 
 def load_table(
@@ -133,6 +160,7 @@ def load_all(
     csv_dir: Path = CSV_DIR,
     warehouse: Path | str = WAREHOUSE_PATH,
     tables: tuple[RawTable, ...] = RAW_TABLES,
+    skip_unchanged: bool = False,
 ) -> list[LoadResult]:
     # Check every header first: fail before touching the warehouse if any file is wrong.
     for t in tables:
@@ -143,13 +171,19 @@ def load_all(
 
     if isinstance(warehouse, Path):
         warehouse.parent.mkdir(parents=True, exist_ok=True)
-    loaded_at = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
+    loaded_at = datetime.now(UTC).replace(tzinfo=None, microsecond=0)
     results = []
     with duckdb.connect(str(warehouse)) as con:
         ensure_schema(con)
+        loaded = last_loads(con) if skip_unchanged else {}
         for t in tables:
-            r = load_table(con, t, csv_dir, loaded_at)
-            print(f"  raw.{r.table:<22} {r.rows:>9,} rows  {r.seconds:5.2f}s")
+            sha, rows = loaded.get(t.name, (None, 0))
+            if sha and sha == file_sha256(csv_dir / t.file):
+                r = LoadResult(t.name, rows, 0.0, sha, skipped=True)
+            else:
+                r = load_table(con, t, csv_dir, loaded_at)
+            note = "  unchanged, skipped" if r.skipped else f"  {r.seconds:5.2f}s"
+            print(f"  raw.{r.table:<22} {r.rows:>9,} rows{note}")
             results.append(r)
     return results
 

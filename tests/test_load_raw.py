@@ -4,7 +4,7 @@ import duckdb
 import pytest
 
 from pipelines.config import RAW_TABLES, TABLES_BY_NAME
-from pipelines.load_raw import SchemaMismatchError, load_all
+from pipelines.load_raw import SchemaMismatchError, changed_files, load_all
 from tests.conftest import ROWS
 
 
@@ -74,3 +74,24 @@ def test_missing_file_fails(tmp_path, csv_dir):
     (csv_dir / TABLES_BY_NAME["orders"].file).unlink()
     with pytest.raises(FileNotFoundError, match="olist_orders_dataset.csv"):
         load_all(csv_dir=csv_dir, warehouse=tmp_path / "x.duckdb")
+
+
+def test_skip_unchanged_only_reloads_changed_files(csv_dir, warehouse):
+    again = load_all(csv_dir=csv_dir, warehouse=warehouse, skip_unchanged=True)
+    assert all(r.skipped for r in again)
+    assert [r.rows for r in again] == [len(ROWS[t.name]) for t in RAW_TABLES]
+    assert q(warehouse, "SELECT count(*) FROM raw._load_log")[0][0] == len(RAW_TABLES)
+
+    with (csv_dir / TABLES_BY_NAME["sellers"].file).open("a", encoding="utf-8") as f:
+        f.write("s9,01037,sao paulo,SP\n")
+    assert changed_files(csv_dir, warehouse) == [TABLES_BY_NAME["sellers"].file]
+    third = load_all(csv_dir=csv_dir, warehouse=warehouse, skip_unchanged=True)
+    assert [r.table for r in third if not r.skipped] == ["sellers"]
+    assert changed_files(csv_dir, warehouse) == []
+
+
+def test_a_dropped_table_is_reloaded(csv_dir, warehouse):
+    with duckdb.connect(str(warehouse)) as con:
+        con.execute("DROP TABLE raw.sellers")
+    results = load_all(csv_dir=csv_dir, warehouse=warehouse, skip_unchanged=True)
+    assert [r.table for r in results if not r.skipped] == ["sellers"]

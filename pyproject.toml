@@ -3,7 +3,7 @@ name = "retention-analytics"
 version = "0.1.0"
 description = "Customer revenue & retention analytics platform on the Olist e-commerce dataset"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11,<3.14"  # the range dagster-dbt supports
 dependencies = [
     "duckdb>=1.1",
     "pandas>=2.1",
@@ -11,6 +11,9 @@ dependencies = [
     "matplotlib>=3.8",
     "dbt-core>=1.10.5",
     "dbt-duckdb>=1.9",
+    "dagster>=1.13",
+    "dagster-webserver>=1.13",
+    "dagster-dbt>=0.29",
 ]
 
 [project.optional-dependencies]
@@ -27,14 +30,17 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["pipelines"]
+packages = ["pipelines", "orchestration", "orchestration.assets"]
+
+[tool.dagster]
+module_name = "orchestration.definitions"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

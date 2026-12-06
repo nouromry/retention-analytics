@@ -20,6 +20,11 @@ jobs:
         run: ruff check .
       - name: Lint SQL
         run: sqlfluff lint dbt/models dbt/tests
+      # Dagster builds its assets from dbt's manifest, so dbt has to write it first.
+      - name: Validate the Dagster project
+        run: |
+          dbt parse --project-dir dbt --profiles-dir dbt
+          dagster definitions validate
       # No Kaggle data here: pytest loads its own fake CSVs into a temporary warehouse and runs
       # dbt build on it.
       - name: Tests

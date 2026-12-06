@@ -16,7 +16,7 @@ An end-to-end analytics platform on the [Olist Brazilian e-commerce dataset](htt
 | 1 | Raw ingestion into DuckDB + data profiling | ✅ done |
 | 2 | dbt models (staging → star schema → metrics) | ✅ done |
 | 3 | Data-quality tests in CI | ✅ done |
-| 4 | Orchestration with Dagster | ⏳ |
+| 4 | Orchestration with Dagster | ✅ done |
 | 5 | Cohorts, RFM, CLV, churn drivers, forecast | ⏳ |
 | 6 | What-if simulator + A/B testing toolkit | ⏳ |
 | 7 | Streamlit dashboard | ⏳ |
@@ -24,6 +24,8 @@ An end-to-end analytics platform on the [Olist Brazilian e-commerce dataset](htt
 | 9 | Docker, deployment, write-up | ⏳ |
 
 ## Quick start
+
+Needs Python 3.11, 3.12 or 3.13 (`dagster-dbt` does not support 3.14 yet).
 
 ```bash
 python -m venv .venv
@@ -37,6 +39,8 @@ dbt build --project-dir dbt --profiles-dir dbt   # models + data tests, run from
 python -m pipelines.dq_report      # -> docs/data_quality.md
 python -m pytest -q                # tests (no download needed)
 ```
+
+Or run all of it from the Dagster UI, see [Orchestration](#orchestration).
 
 With `make`: `make install all test`. `make dq` runs the dbt build and the
 data-quality report, `make dbt-docs` opens the documentation of every model.
@@ -177,7 +181,7 @@ The custom rules are in `dbt/macros/tests/`; no dbt package is used.
 | Payments different from the order value | 259 (0.26%) | 0.5% |
 | Orders with a date issue | 8 (0.008%) | 0.05% |
 
-**Reading [docs/data_quality.md](docs/data_quality.md)** (written by `make dq`)
+**Reading [docs/data_quality.md](docs/data_quality.md)** (written by `make dq` and by Dagster)
 
 1. The summary line says if anything failed. "Skipped" tests did not run, because something before
    them failed.
@@ -187,15 +191,93 @@ The custom rules are in `dbt/macros/tests/`; no dbt package is used.
    `select * from test_failures.known_issue_orders_with_date_issue`.
 4. "All tests" has every rule, with its model and severity.
 
-**In CI**, every push runs `ruff`, `sqlfluff` and `pytest`. There is no Kaggle data there: `pytest`
+**In CI**, every push runs `ruff`, `sqlfluff`, a check of the Dagster project and `pytest`. There is no Kaggle data there: `pytest`
 builds the dbt project on small fake files. It also breaks those files on purpose and checks that
 the rules notice. Row counts and known-issue limits only make sense on the full data, so the normal
 fixture build skips them (tag `real_data`).
+
+## Orchestration
+
+[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 34 assets, with
+the 132 dbt tests as checks on them.
+
+```
+raw_csv_files ─► raw/* (9 tables) ─► staging/* ─► intermediate/* ─► marts/* ─► data_quality_report
+                       │                 (dbt models, with the dbt tests as asset checks)
+                       └─► raw_profile_report
+```
+
+![Asset graph in the Dagster UI](docs/img/asset_graph.png)
+
+### Start the UI
+
+`DAGSTER_HOME` is where Dagster keeps its settings and the history of runs. It has to be a full
+path, and it has to be set in every new terminal:
+
+```powershell
+# Windows PowerShell, in the project folder
+.venv\Scripts\activate
+$env:DAGSTER_HOME = "$PWD\.dagster_home"
+dagster dev
+```
+
+```bash
+# Linux / macOS
+source .venv/bin/activate
+export DAGSTER_HOME="$PWD/.dagster_home"
+dagster dev
+```
+
+Then open <http://localhost:3000>. **Lineage** shows the graph, **Materialize all** runs it.
+
+Without the UI (here dbt has to write its manifest first, `dagster dev` does that by itself):
+
+```bash
+dbt parse --project-dir dbt --profiles-dir dbt
+dagster job execute -m orchestration.definitions -j full_pipeline_job
+```
+
+### What is in it
+
+| Asset group | Assets | What they do |
+|---|---|---|
+| `raw` | 10 | The CSV files (downloaded only if missing) and one table per file. A table is only reloaded when the hash of its file changed |
+| `staging`, `intermediate`, `marts` | 9 + 6 + 7 | The dbt models |
+| `reports` | 2 | `docs/raw_profile.md` and `docs/data_quality.md` |
+
+| Job, schedule or sensor | What it does | By default |
+|---|---|---|
+| `full_pipeline_job` | Everything | |
+| `transform_job` | Only the dbt models, their tests and the data-quality report | |
+| `daily_full_pipeline` | Starts `full_pipeline_job` every day at 06:00, Africa/Tunis | off: the data doesn't change, it shows how production would work |
+| `csv_change_sensor` | Starts `full_pipeline_job` when a CSV is not the one in `raw._load_log` | off, turn it on under **Automation** |
+| `log_run_failure` | Writes the run, job, step and error of every failure to `logs/pipeline_failures.log` | on |
+
+A dbt test with a warning shows as a warning and the run goes on. A dbt test with an error fails the
+run, and `data_quality_report` is not written: the failed checks are in the UI.
+
+### One writer at a time
+
+DuckDB lets a single process write to `data/warehouse.duckdb`, and Dagster normally starts several.
+Two settings keep them apart:
+
+- **A pool with one place.** Every asset that uses the warehouse is in the pool `duckdb_warehouse`,
+  and `.dagster_home/dagster.yaml` gives a pool one place. This is the real lock, because it also
+  works between runs: if the schedule starts while someone runs the job by hand, the steps take
+  turns instead of failing with a lock error.
+- **The in-process executor.** The steps of a run share one process. Nearly all of them need the
+  warehouse, so parallel processes would only wait for each other, and each would have to load
+  Dagster again. It also keeps a single run safe when `DAGSTER_HOME` is not set and the pool has no
+  limit.
+
+The Python steps close their connection before dbt starts. The lock only covers Dagster: close other
+programs that have the warehouse open, such as a notebook or a database viewer, before a run.
 
 ## Project layout
 
 ```
 pipelines/      config.py · download.py · load_raw.py · profile_raw.py · dq_report.py
+orchestration/  Dagster: definitions.py · assets/ · jobs.py · resources.py · schedules.py · sensors.py
 notebooks/      01_raw_profiling.ipynb
 tests/          fake Olist files with planted problems + tests
 docs/           generated reports: raw data profile, data quality

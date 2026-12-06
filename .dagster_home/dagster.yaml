@@ -1,0 +1,17 @@
+# Settings of the local Dagster instance. Dagster reads this file when DAGSTER_HOME points to this
+# folder; runs and history are stored next to it and stay out of git.
+
+concurrency:
+  pools:
+    # One step at a time in each pool, over all runs. The only pool is duckdb_warehouse: DuckDB
+    # lets a single process write to the warehouse.
+    default_limit: 1
+    granularity: op
+
+run_monitoring:
+  # If a run is killed, give its place in the pool back. Otherwise every later run would wait.
+  enabled: true
+  free_slots_after_run_end_seconds: 60
+
+telemetry:
+  enabled: false

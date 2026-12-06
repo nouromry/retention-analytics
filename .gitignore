@@ -7,7 +7,7 @@ data/*
 # python
 __pycache__/
 *.pyc
-.venv/
+.venv*/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
@@ -17,6 +17,10 @@ dbt/target/
 dbt/logs/
 dbt/.user.yml
 logs/
+
+# dagster: runs and history stay local, the settings are shared
+.dagster_home/*
+!.dagster_home/dagster.yaml
 
 # notebooks
 .ipynb_checkpoints/

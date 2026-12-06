@@ -1,0 +1,76 @@
+r_score,f_tier,m_score,segment
+1,1,1,Lost
+1,1,2,Lost
+1,1,3,Lost
+1,1,4,Lost
+1,1,5,Lost
+1,2,1,At risk
+1,2,2,At risk
+1,2,3,At risk
+1,2,4,Can't lose
+1,2,5,Can't lose
+1,3+,1,At risk
+1,3+,2,At risk
+1,3+,3,At risk
+1,3+,4,Can't lose
+1,3+,5,Can't lose
+2,1,1,Hibernating
+2,1,2,Hibernating
+2,1,3,Hibernating
+2,1,4,Hibernating
+2,1,5,Hibernating
+2,2,1,At risk
+2,2,2,At risk
+2,2,3,At risk
+2,2,4,Can't lose
+2,2,5,Can't lose
+2,3+,1,At risk
+2,3+,2,At risk
+2,3+,3,At risk
+2,3+,4,Can't lose
+2,3+,5,Can't lose
+3,1,1,Hibernating
+3,1,2,Hibernating
+3,1,3,Hibernating
+3,1,4,Hibernating
+3,1,5,Hibernating
+3,2,1,Loyal
+3,2,2,Loyal
+3,2,3,Loyal
+3,2,4,Loyal
+3,2,5,Loyal
+3,3+,1,Loyal
+3,3+,2,Loyal
+3,3+,3,Loyal
+3,3+,4,Loyal
+3,3+,5,Loyal
+4,1,1,New low-value
+4,1,2,New low-value
+4,1,3,New low-value
+4,1,4,Promising new
+4,1,5,Promising new
+4,2,1,Loyal
+4,2,2,Loyal
+4,2,3,Loyal
+4,2,4,Champions
+4,2,5,Champions
+4,3+,1,Champions
+4,3+,2,Champions
+4,3+,3,Champions
+4,3+,4,Champions
+4,3+,5,Champions
+5,1,1,New low-value
+5,1,2,New low-value
+5,1,3,New low-value
+5,1,4,Promising new
+5,1,5,Promising new
+5,2,1,Loyal
+5,2,2,Loyal
+5,2,3,Loyal
+5,2,4,Champions
+5,2,5,Champions
+5,3+,1,Champions
+5,3+,2,Champions
+5,3+,3,Champions
+5,3+,4,Champions
+5,3+,5,Champions

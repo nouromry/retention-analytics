@@ -1,0 +1,51 @@
+version: 2
+
+seeds:
+  - name: rfm_segment_map
+    description: >
+      The RFM segment rules, written out: one row for every combination of r_score (1-5), f_tier
+      (1, 2, 3+) and m_score (1-5). 75 rows, so every customer gets exactly one segment.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "r_score || '-' || f_tier || '-' || m_score"
+      - row_count_between:
+          arguments:
+            min: 75
+            max: 75
+    columns:
+      - name: r_score
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+      - name: f_tier
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["1", "2", "3+"]
+      - name: m_score
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+      - name: segment
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('rfm_segment_actions')
+                field: segment
+
+  - name: rfm_segment_actions
+    description: What each segment means and the one action to take for it.
+    columns:
+      - name: segment
+        data_tests: [unique, not_null]
+      - name: action
+        data_tests: [not_null]

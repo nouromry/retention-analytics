@@ -19,6 +19,9 @@ vars:
   # there are 20 orders, 19 of them canceled and none delivered.
   analysis_start: "2017-01-01"
   analysis_end: "2018-07-31"
+  # The day the analysis looks from: the day after analysis_end. Recency and the follow-up time of
+  # customers who have not come back are counted up to this day.
+  as_of_date: "2018-08-01"
   # An order with one of these statuses never counts as revenue.
   non_revenue_statuses: ["canceled", "unavailable"]
   # Bounding box of Brazil. Staging drops the points outside it and the tests check the same box.
@@ -39,6 +42,15 @@ models:
     marts:
       +schema: marts
       +materialized: table
+
+seeds:
+  retention_analytics:
+    +schema: seeds
+    rfm_segment_map:
+      +column_types:
+        r_score: integer
+        f_tier: varchar
+        m_score: integer
 
 data_tests:
   retention_analytics:

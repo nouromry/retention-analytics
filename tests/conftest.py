@@ -130,3 +130,18 @@ def warehouse(tmp_path: Path, csv_dir: Path) -> Path:
     path = tmp_path / "warehouse.duckdb"
     load_all(csv_dir=csv_dir, warehouse=path)
     return path
+
+
+@pytest.fixture(scope="session")
+def dbt_warehouse(tmp_path_factory) -> Path:
+    """The fixture CSVs loaded and built with dbt, once for all the tests that only read it."""
+    from pipelines.load_raw import load_all
+
+    tmp = tmp_path_factory.mktemp("dbt")
+    path = tmp / "warehouse.duckdb"
+    load_all(csv_dir=write_fixture_csvs(tmp / "raw_csv"), warehouse=path)
+    # real_data tests have limits for the full Olist files, see _marts.yml
+    result = run_dbt("build", "--exclude", "tag:real_data", warehouse=path, workdir=tmp)
+    assert result.returncode == 0, f"dbt build failed:\n{result.stdout}\n{result.stderr}"
+    return path
+

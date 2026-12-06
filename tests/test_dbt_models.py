@@ -6,27 +6,11 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 import duckdb
 import pytest
 
-from pipelines.load_raw import load_all
-from tests.conftest import ROWS, run_dbt, write_fixture_csvs
-
-
-@pytest.fixture(scope="module")
-def dbt_warehouse(tmp_path_factory) -> Path:
-    tmp = tmp_path_factory.mktemp("dbt")
-    warehouse = tmp / "warehouse.duckdb"
-    load_all(csv_dir=write_fixture_csvs(tmp / "raw_csv"), warehouse=warehouse)
-
-    # real_data tests have limits for the full Olist files, see _marts.yml
-    result = run_dbt(
-        "build", "--exclude", "tag:real_data", warehouse=warehouse, workdir=tmp
-    )
-    assert result.returncode == 0, f"dbt build failed:\n{result.stdout}\n{result.stderr}"
-    return warehouse
+from tests.conftest import ROWS
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +21,7 @@ def q(dbt_warehouse):
 
 def test_schemas_have_plain_names(q):
     schemas = {r[0] for r in q("SELECT DISTINCT table_schema FROM information_schema.tables")}
-    assert schemas == {"raw", "staging", "intermediate", "marts", "test_failures"}
+    assert schemas == {"raw", "seeds", "staging", "intermediate", "marts", "test_failures"}
 
 
 def test_fct_orders_has_one_row_per_order(q):

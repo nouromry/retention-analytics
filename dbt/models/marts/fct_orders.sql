@@ -4,6 +4,7 @@ select
     o.order_id,
     o.customer_id,
     o.customer_unique_id,
+    o.customer_state,
 
     -- status and time
     o.order_status,

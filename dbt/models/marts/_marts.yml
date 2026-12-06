@@ -50,6 +50,8 @@ models:
               arguments:
                 to: ref('dim_customers')
                 field: customer_unique_id
+      - name: customer_state
+        description: State of the delivery address of this order (two letters).
       - name: order_status
         description: Status in the source (delivered, shipped, canceled, unavailable, ...).
       - name: is_revenue_order
@@ -448,3 +450,164 @@ models:
         description: Orders with status 'canceled' ('unavailable' is not included).
       - name: cancel_rate
         description: canceled_orders / all_orders (0 to 1).
+
+  - name: mart_cohort_retention
+    description: >
+      One row per cohort (month of the first purchase) and month since the first purchase. A
+      purchase is one customer on one calendar day. Only cohorts that start in the analysis window,
+      and only months up to the end of the window (no right-censored cells).
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "cohort_month || '-' || months_since_first"
+      # 19 cohorts, 1 + 2 + ... + 19 cells
+      - row_count_between:
+          arguments:
+            min: 190
+            max: 190
+          config:
+            tags: [real_data]
+    columns:
+      - name: cohort_month
+        description: Month of the customers' first purchase.
+        data_tests: [not_null]
+      - name: months_since_first
+        description: 0 = the month of the first purchase.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 0
+                max: 1000
+      - name: calendar_month
+        description: cohort_month + months_since_first.
+      - name: is_complete
+        description: >
+          The whole calendar month is inside the window. Only false when analysis_end is not the last
+          day of a month.
+        data_tests: [not_null]
+      - name: cohort_size
+        description: Customers whose first purchase is in cohort_month.
+      - name: active_customers
+        description: Customers of the cohort with a purchase in this month, after their first purchase day.
+      - name: retention_rate
+        description: active_customers / cohort_size.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 0
+                max: 1
+      - name: cumulative_repeat_rate
+        description: Share of the cohort that made a second purchase by the end of this month.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 0
+                max: 1
+      - name: revenue
+        description: Revenue of the cohort's purchases in this month, the first purchase included.
+        data_tests: [not_null, non_negative]
+      - name: cumulative_revenue_per_customer
+        description: Revenue of the cohort up to this month, divided by cohort_size.
+        data_tests: [non_negative]
+
+  - name: mart_customer_rfm
+    description: >
+      One row per customer whose first purchase is inside the analysis window, scored on recency,
+      frequency and monetary value as of the as_of_date var, with one segment each.
+    data_tests:
+      - row_count_between:
+          arguments:
+            min: 80000
+            max: 100000
+          config:
+            tags: [real_data]
+    columns:
+      - name: customer_unique_id
+        description: Primary key. Joins to dim_customers.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_unique_id
+      - name: recency_days
+        description: Days from the last purchase to as_of_date (at least 1).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 1
+                max: 10000
+      - name: frequency
+        description: Number of purchase days up to the end of the window.
+      - name: monetary
+        description: Revenue (item prices + freight) up to the end of the window.
+        data_tests: [not_null, non_negative]
+      - name: r_score
+        description: Recency quintile, 5 = most recent. Ties are split by customer_unique_id.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+      - name: f_tier
+        description: Frequency tier, 1, 2 or 3+ purchase days. No quintiles, since about 98% have 1.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["1", "2", "3+"]
+      - name: m_score
+        description: Monetary quintile, 5 = highest spend.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+      - name: segment
+        description: >
+          From the seed rfm_segment_map, which has exactly one row per score combination. not_null
+          and the unique key above mean every customer has exactly one segment.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('rfm_segment_actions')
+                field: segment
+
+  - name: mart_rfm_segments
+    description: One row per RFM segment, with its rule and the action to take.
+    columns:
+      - name: segment
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: definition
+        description: The scores that put a customer in this segment (R, F tier, M).
+      - name: action
+        description: One concrete action for this segment.
+      - name: n_customers
+        description: Customers in the segment.
+      - name: pct_customers
+        description: Share of all scored customers (0 to 1).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 1
+      - name: revenue
+        description: Revenue of these customers up to the end of the window.
+        data_tests: [non_negative]
+      - name: pct_revenue
+        description: Share of all their revenue (0 to 1).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 1
+      - name: avg_recency_days
+        description: Average days since the last purchase, at as_of_date.

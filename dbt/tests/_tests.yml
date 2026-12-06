@@ -43,3 +43,19 @@ data_tests:
             name: dim_customers
   - name: assert_purchase_number_within_order_number
     description: purchase_number is never above order_number, and both are set or both are NULL.
+  - name: assert_cumulative_repeat_rate_never_decreases
+    description: Within a cohort, cumulative_repeat_rate never goes down from one month to the next.
+  - name: assert_cohort_size_matches_dim_customers
+    description: Month 0 of each cohort has as many customers as dim_customers has with that cohort_month.
+    config:
+      meta:
+        dagster:
+          ref:
+            name: mart_cohort_retention
+  - name: assert_rfm_covers_every_window_customer
+    description: Every customer whose first purchase is in the window has an RFM row, and nobody else.
+    config:
+      meta:
+        dagster:
+          ref:
+            name: mart_customer_rfm

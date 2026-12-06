@@ -31,6 +31,11 @@ BAD_MARTS = """
     UPDATE marts.fct_orders SET has_date_issue = false WHERE order_id = 'o2';
     UPDATE marts.fct_orders SET purchase_number = 9, review_score = 7 WHERE order_id = 'o1';
     UPDATE marts.fct_orders SET customer_unique_id = 'ghost' WHERE order_id = 'o5';
+    UPDATE marts.mart_cohort_retention SET cumulative_repeat_rate = 0
+        WHERE cohort_month = '2017-01-01' AND months_since_first = 5;
+    UPDATE marts.mart_cohort_retention SET cohort_size = 7
+        WHERE cohort_month = '2017-01-01' AND months_since_first = 0;
+    DELETE FROM marts.mart_customer_rfm WHERE customer_unique_id = 'u1';
 """
 
 
@@ -41,6 +46,8 @@ def broken_warehouse(tmp_path_factory) -> Path:
     load_all(csv_dir=write_fixture_csvs(tmp / "raw_csv"), warehouse=warehouse)
     with duckdb.connect(str(warehouse)) as con:
         con.execute(BAD_RAW)
+    seeded = run_dbt("seed", warehouse=warehouse, workdir=tmp)
+    assert seeded.returncode == 0, f"dbt seed failed:\n{seeded.stdout}\n{seeded.stderr}"
     built = run_dbt("run", warehouse=warehouse, workdir=tmp)
     assert built.returncode == 0, f"dbt run failed:\n{built.stdout}\n{built.stderr}"
     with duckdb.connect(str(warehouse)) as con:

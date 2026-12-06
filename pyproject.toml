@@ -14,6 +14,10 @@ dependencies = [
     "dagster>=1.13",
     "dagster-webserver>=1.13",
     "dagster-dbt>=0.29",
+    "lifelines>=0.30",
+    # lifelines -> formulaic asks for wrapt>=1.17.0rc1, and that "rc" lets pip pick a development
+    # release of wrapt. Remove this line once wrapt 2.6 is final.
+    "wrapt>=1.17,<2.6",
 ]
 
 [project.optional-dependencies]
@@ -30,7 +34,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["pipelines", "orchestration", "orchestration.assets"]
+packages = ["pipelines", "orchestration", "orchestration.assets", "analysis"]
 
 [tool.dagster]
 module_name = "orchestration.definitions"

@@ -5,6 +5,7 @@ with joined as (
         o.order_id,
         o.customer_id,
         c.customer_unique_id,
+        c.state as customer_state,
         o.order_status,
         o.purchased_at,
         o.approved_at,

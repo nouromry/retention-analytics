@@ -17,7 +17,8 @@ An end-to-end analytics platform on the [Olist Brazilian e-commerce dataset](htt
 | 2 | dbt models (staging → star schema → metrics) | ✅ done |
 | 3 | Data-quality tests in CI | ✅ done |
 | 4 | Orchestration with Dagster | ✅ done |
-| 5 | Cohorts, RFM, CLV, churn drivers, forecast | ⏳ |
+| 5a | Retention: cohorts, time to second purchase, RFM segments | ✅ done |
+| 5b | CLV, churn drivers, forecast | ⏳ |
 | 6 | What-if simulator + A/B testing toolkit | ⏳ |
 | 7 | Streamlit dashboard | ⏳ |
 | 8 | AI analyst (questions → SQL on documented marts) | ⏳ |
@@ -151,15 +152,15 @@ Both repeat rates count what happened inside the window.
 Every `dbt build` checks the data while it builds it: a model is only built when the tests of the
 models before it have no errors. The last real run:
 
-> **132 tests: 126 passed, 6 warnings, 0 failed, 0 skipped**
+> **181 tests: 175 passed, 6 warnings, 0 failed, 0 skipped**
 
 | Rule | Tests | Catches |
 |---|---|---|
-| Keys: `unique`, `not_null`, `not_empty_string` | 83 | Duplicates, missing ids, and amounts that could not be read as a number |
-| Links: `relationships` | 5 | An order without its customer, an item without its product |
-| Values: `non_negative`, `value_between`, `accepted_values` | 24 | Negative money, review scores outside 1-5, coordinates outside Brazil, a new status or payment type |
-| Volume: `row_count_between` | 7 | A load that is cut short or doubled |
-| Business rules: one SQL file each in `dbt/tests/` | 7 | Tables that disagree: monthly revenue vs orders, items vs orders, customers vs orders, cohorts, purchase numbers, delivery dates |
+| Keys: `unique`, `not_null`, `not_empty_string` | 107 | Duplicates, missing ids, and amounts that could not be read as a number |
+| Links: `relationships` | 8 | An order without its customer, an item without its product |
+| Values: `non_negative`, `value_between`, `accepted_values` | 40 | Negative money, review scores outside 1-5, coordinates outside Brazil, a new status or payment type, rates outside 0-1 |
+| Volume: `row_count_between` | 10 | A load that is cut short or doubled |
+| Business rules: one SQL file each in `dbt/tests/` | 10 | Tables that disagree: monthly revenue vs orders, items vs orders, customers vs orders, cohorts, purchase numbers, delivery dates, cohort sizes, RFM coverage, a repeat rate that goes down |
 | Known issues: `known_issue` | 6 | Imperfect source data getting worse |
 
 The custom rules are in `dbt/macros/tests/`; no dbt package is used.
@@ -198,13 +199,13 @@ fixture build skips them (tag `real_data`).
 
 ## Orchestration
 
-[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 34 assets, with
-the 132 dbt tests as checks on them.
+[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 40 assets, with
+the 181 dbt tests as checks on them.
 
 ```
-raw_csv_files ─► raw/* (9 tables) ─► staging/* ─► intermediate/* ─► marts/* ─► data_quality_report
-                       │                 (dbt models, with the dbt tests as asset checks)
-                       └─► raw_profile_report
+raw_csv_files ─► raw/* (9 tables) ─► staging/* ─► intermediate/* ─► marts/* ─┬─► data_quality_report
+                       │                 (dbt models, with the dbt tests as asset checks)  └─► retention_analysis
+                       └─► raw_profile_report             seeds/* (RFM rules) ─► marts/*
 ```
 
 ![Asset graph in the Dagster UI](docs/img/asset_graph.png)
@@ -242,13 +243,15 @@ dagster job execute -m orchestration.definitions -j full_pipeline_job
 | Asset group | Assets | What they do |
 |---|---|---|
 | `raw` | 10 | The CSV files (downloaded only if missing) and one table per file. A table is only reloaded when the hash of its file changed |
-| `staging`, `intermediate`, `marts` | 9 + 6 + 7 | The dbt models |
+| `staging`, `intermediate`, `marts` | 9 + 6 + 10 | The dbt models |
+| `seeds` | 2 | The RFM segment rules and the action per segment (`dbt/seeds/`) |
 | `reports` | 2 | `docs/raw_profile.md` and `docs/data_quality.md` |
+| `analysis` | 1 | `retention_analysis`: the charts in `docs/img/` and `docs/findings_retention.md` |
 
 | Job, schedule or sensor | What it does | By default |
 |---|---|---|
 | `full_pipeline_job` | Everything | |
-| `transform_job` | Only the dbt models, their tests and the data-quality report | |
+| `transform_job` | Only the dbt seeds, models, their tests and the data-quality report | |
 | `daily_full_pipeline` | Starts `full_pipeline_job` every day at 06:00, Africa/Tunis | off: the data doesn't change, it shows how production would work |
 | `csv_change_sensor` | Starts `full_pipeline_job` when a CSV is not the one in `raw._load_log` | off, turn it on under **Automation** |
 | `log_run_failure` | Writes the run, job, step and error of every failure to `logs/pipeline_failures.log` | on |
@@ -273,16 +276,49 @@ Two settings keep them apart:
 The Python steps close their connection before dbt starts. The lock only covers Dagster: close other
 programs that have the warehouse open, such as a notebook or a database viewer, before a run.
 
+## Analysis
+
+Customers whose first purchase is between January 2017 and July 2018 (88,484), followed until
+1 August 2018. A **purchase** is one customer on one calendar day. The logic is in `analysis/`
+(cohorts, survival, RFM, charts), the story in
+[`notebooks/02_retention_rfm.ipynb`](notebooks/02_retention_rfm.ipynb), and all findings with their
+actions and limits in [`docs/findings_retention.md`](docs/findings_retention.md). The cohort and RFM
+tables are dbt marts (`mart_cohort_retention`, `mart_customer_rfm`, `mart_rfm_segments`), tested like
+the others.
+
+**1. Almost nobody comes back.** 1.3% of customers buy again within 90 days, 2.0% within 180 days and
+3.1% within a year (Kaplan-Meier, which counts recent customers only for the time we could watch
+them). Growth has to come from new customers and first-order value; any retention program should
+be tested against a control group.
+
+![Only 3.4% of customers buy again within 12 months](docs/img/cumulative_repeat_curve.png)
+
+**2. Revenue is first-purchase revenue.** Repeat customers are 2.1% of customers and 4.1% of revenue.
+The segment worth acting on is *Promising new* (one purchase, recent, high spend): 16% of customers,
+29% of revenue. Since half of the returns within 90 days come after day 30, a second-purchase offer
+should stay valid for 90 days, not 30.
+
+![Promising new: 16% of customers bring 29% of the revenue](docs/img/rfm_customers_vs_revenue.png)
+
+**3. The first experience barely changes the odds.** Customers who rated their first purchase 4-5
+came back 1.28x as often as those who gave 1-2 (2.0% vs 1.6% within 180 days, p = 0.0004). Late
+delivery shows a similar gap but doesn't pass the correction for testing five factors. Even turning
+every bad first review into a good one would add about 0.06 points to the overall rate. These are
+associations, not causes.
+
+![Review score of the first purchase vs time to the second purchase](docs/img/time_to_second_purchase_by_first_purchase.png)
+
 ## Project layout
 
 ```
 pipelines/      config.py · download.py · load_raw.py · profile_raw.py · dq_report.py
 orchestration/  Dagster: definitions.py · assets/ · jobs.py · resources.py · schedules.py · sensors.py
-notebooks/      01_raw_profiling.ipynb
+analysis/       cohorts.py · survival.py · rfm.py · charts.py · report.py
+notebooks/      01_raw_profiling.ipynb · 02_retention_rfm.ipynb
 tests/          fake Olist files with planted problems + tests
-docs/           generated reports: raw data profile, data quality
-dbt/            models (staging, intermediate, marts) · macros · tests · profiles.yml
-analysis/ app/  next phases
+docs/           generated reports: raw data profile, data quality, retention findings + img/
+dbt/            models (staging, intermediate, marts) · seeds · macros · tests · profiles.yml
+app/            next phases
 ```
 
 ## Data

@@ -66,6 +66,8 @@ def test_every_asset_is_defined(orch):
     assert groups == {
         "raw": {"raw_csv_files"} | {k.to_user_string() for k in RAW_KEYS},
         "reports": {"raw_profile_report", "data_quality_report"},
+        "seeds": {f"seeds/{f.stem}" for f in (PROJECT_ROOT / "dbt" / "seeds").glob("*.csv")},
+        "analysis": {"retention_analysis"},
     }
 
 
@@ -81,7 +83,8 @@ def test_jobs_schedule_and_sensors(orch):
     assert full == orch.graph.get_all_asset_keys()
     transform = defs.resolve_job_def("transform_job").asset_layer.executable_asset_keys
     assert full - transform == RAW_KEYS | {
-        dg.AssetKey("raw_csv_files"), dg.AssetKey("raw_profile_report")
+        dg.AssetKey("raw_csv_files"), dg.AssetKey("raw_profile_report"),
+        dg.AssetKey("retention_analysis"),
     }
 
     schedule = defs.resolve_schedule_def("daily_full_pipeline")
@@ -114,7 +117,8 @@ def test_every_dbt_test_is_an_asset_check(orch):
 
 def test_one_step_at_a_time_uses_the_warehouse(orch):
     a = orch.assets
-    for asset in (a.raw_tables, a.dbt_models, a.raw_profile_report, a.data_quality_report):
+    for asset in (a.raw_tables, a.dbt_models, a.raw_profile_report, a.data_quality_report,
+                  a.retention_analysis):
         assert asset.op.pool == orch.resources.WAREHOUSE_POOL
     settings = yaml.safe_load((PROJECT_ROOT / ".dagster_home" / "dagster.yaml").read_text("utf-8"))
     assert settings["concurrency"]["pools"]["default_limit"] == 1

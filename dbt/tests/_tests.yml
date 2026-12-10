@@ -59,3 +59,10 @@ data_tests:
         dagster:
           ref:
             name: mart_customer_rfm
+  - name: assert_features_come_from_first_purchase_only
+    description: Every feature of mart_first_purchase_features comes from the first purchase day.
+    config:
+      meta:
+        dagster:
+          ref:
+            name: mart_first_purchase_features

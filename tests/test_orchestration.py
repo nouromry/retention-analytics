@@ -15,6 +15,9 @@ import yaml
 from pipelines.config import PROJECT_ROOT, RAW_TABLES, TABLES_BY_NAME
 from tests.conftest import run_dbt, write_fixture_csvs
 
+# They need hundreds of customers; test_models.py and test_decisions.py run them on synthetic data.
+STATISTICAL = ("clv_model", "propensity_model", "targeting_report", "causal_effects", "lever_model",
+               "experiment_design")
 RAW_KEYS = {dg.AssetKey(["raw", t.name]) for t in RAW_TABLES}
 
 
@@ -64,6 +67,10 @@ def test_every_asset_is_defined(orch):
     for layer in ("staging", "intermediate", "marts"):
         assert groups.pop(layer) == {f"{layer}/{f.stem}" for f in (models / layer).glob("*.sql")}
     assert groups == {
+        # the dbt models of dbt/models/ml (schema marts) and the Python models
+        "models": {f"marts/{f.stem}" for f in (models / "ml").glob("*.sql")}
+        | {"clv_model", "propensity_model", "targeting_report"},
+        "decisions": {"causal_effects", "lever_model", "experiment_design"},
         "raw": {"raw_csv_files"} | {k.to_user_string() for k in RAW_KEYS},
         "reports": {"raw_profile_report", "data_quality_report"},
         "seeds": {f"seeds/{f.stem}" for f in (PROJECT_ROOT / "dbt" / "seeds").glob("*.csv")},
@@ -84,7 +91,9 @@ def test_jobs_schedule_and_sensors(orch):
     transform = defs.resolve_job_def("transform_job").asset_layer.executable_asset_keys
     assert full - transform == RAW_KEYS | {
         dg.AssetKey("raw_csv_files"), dg.AssetKey("raw_profile_report"),
-        dg.AssetKey("retention_analysis"),
+        dg.AssetKey("retention_analysis"), dg.AssetKey("clv_model"),
+        dg.AssetKey("propensity_model"), dg.AssetKey("targeting_report"),
+        *(dg.AssetKey(n) for n in ("causal_effects", "lever_model", "experiment_design")),
     }
 
     schedule = defs.resolve_schedule_def("daily_full_pipeline")
@@ -118,7 +127,8 @@ def test_every_dbt_test_is_an_asset_check(orch):
 def test_one_step_at_a_time_uses_the_warehouse(orch):
     a = orch.assets
     for asset in (a.raw_tables, a.dbt_models, a.raw_profile_report, a.data_quality_report,
-                  a.retention_analysis):
+                  a.retention_analysis, a.clv_model, a.propensity_model, a.targeting_report,
+                  a.causal_effects, a.lever_model, a.experiment_design):
         assert asset.op.pool == orch.resources.WAREHOUSE_POOL
     settings = yaml.safe_load((PROJECT_ROOT / ".dagster_home" / "dagster.yaml").read_text("utf-8"))
     assert settings["concurrency"]["pools"]["default_limit"] == 1
@@ -142,8 +152,12 @@ def two_runs(orch, tmp_path_factory) -> SimpleNamespace:
             )
 
         no_real_data = orch.DbtBuildConfig(exclude="tag:real_data")
+        # The models need hundreds of customers; test_models.py runs them on synthetic data.
+        everything_but_models = dg.AssetSelection.all() - dg.AssetSelection.assets(
+            *STATISTICAL)
         results = [
-            run(run_config=dg.RunConfig(ops={"dbt_models": no_real_data})),
+            run(run_config=dg.RunConfig(ops={"dbt_models": no_real_data}),
+                selection=everything_but_models),
             # this one only has to show that nothing is reloaded; dbt would take a minute
             run(selection=dg.AssetSelection.groups("raw")),
         ]
@@ -161,7 +175,7 @@ def test_full_pipeline_succeeds(orch, two_runs):
     first = two_runs.results[0]
     assert first.success
     done = {e.asset_key for e in first.get_asset_materialization_events()}
-    assert done == orch.graph.get_all_asset_keys()
+    assert done == orch.graph.get_all_asset_keys() - {dg.AssetKey(n) for n in STATISTICAL}
 
     checks = first.get_asset_check_evaluations()
     assert len(checks) > 100 and all(c.passed for c in checks)

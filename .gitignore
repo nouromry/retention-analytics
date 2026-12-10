@@ -22,6 +22,9 @@ logs/
 .dagster_home/*
 !.dagster_home/dagster.yaml
 
+# fitted models and their metrics, rebuilt by the pipeline
+artifacts/
+
 # notebooks
 .ipynb_checkpoints/
 

@@ -30,6 +30,8 @@ class PipelinePaths(dg.ConfigurableResource):
     log_dir: str = str(PROJECT_ROOT / "logs")
     # Not dbt/target itself: Dagster reads manifest.json there while dbt would be rewriting it.
     dbt_target_dir: str = str(PROJECT_ROOT / "dbt" / "target" / "dagster")
+    # fitted models and metrics.json (Phase 5b), not in git
+    artifacts_dir: str = str(PROJECT_ROOT / "artifacts")
 
 
 @contextmanager

@@ -1,0 +1,73 @@
+# Settings of the Phase 5b models (analysis/clv.py, propensity.py, targeting.py).
+# Dates must stay inside the analysis window of dbt/dbt_project.yml.
+
+random_seed: 42
+
+clv:
+  # Fit on purchases up to calibration_end, check the predictions on the holdout period.
+  calibration_end: "2018-01-31"
+  holdout_end: "2018-07-31"
+  # Then refit on the whole window and predict this many months ahead.
+  horizon_months: 12
+  monthly_discount_rate: 0.01
+
+propensity:
+  # Label: a second purchase (another day) within this many days of the first.
+  label_days: 180
+  # Customers whose first purchase is before test_start train the model, the others test it.
+  test_start: "2017-10-01"
+  cv_folds: 3
+
+targeting:
+  # ASSUMPTIONS, not measured. Phase 6 will estimate the real effect of a coupon.
+  send_cost: 0.50          # BRL per coupon sent (message + handling)
+  discount_rate: 0.10      # share of the second order paid by the coupon, for everyone who uses it
+  margin_rate: 0.25        # contribution margin on an order, as a share of its value
+  uplift: 0.30             # the coupon raises a customer's chance of a second purchase by 30%
+  uplift_scenarios: [0.1, 0.3, 0.6, 1.0]
+
+# ---------- Phase 6: decisions (analysis/causal.py, levers.py, experiments.py)
+causal:
+  # Propensity scores outside this range are dropped (no comparable customers on the other side).
+  trim: [0.01, 0.99]
+  bootstrap: 200
+  n_jobs: 4               # bootstrap rounds run in parallel; each has its own seed
+  # The confounders: known at checkout, before anything can be late. Not the review score (it is
+  # caused by the delivery) and not the delivery times themselves (they define the treatment).
+  numeric: [seller_distance_km, order_value, freight_share, n_items, n_sellers, installments,
+            promised_delivery_days]
+  categorical: [customer_state, main_category, purchase_cohort, payment_type]
+
+levers:
+  baseline_start: "2017-08-01"
+  baseline_end: "2018-07-31"
+  # Plausible improvement for each lever, with a low and a high end. These are ASSUMPTIONS about
+  # what the business could achieve, not estimates.
+  new_customers_pct: {low: 0.05, plausible: 0.10, high: 0.20}
+  first_order_value_pct: {low: 0.02, plausible: 0.05, high: 0.10}
+  return_rate_points: {low: 0.0025, plausible: 0.005, high: 0.01}
+  late_deliveries_reduction_pct: {low: 0.10, plausible: 0.30, high: 0.50}
+
+experiments:
+  alpha: 0.05
+  power: 0.80
+  relative_uplifts: [0.30, 1.00]
+  # share of new customers who can be put in the test (both arms together)
+  eligible_share: 1.0
+  # SIMULATED coupon test: the true uplift used to generate the data (an assumption, not a result)
+  simulated_true_uplift: 0.30
+  # guardrail: margin per customer may fall by at most this much (BRL) before the test fails
+  guardrail_tolerance: 0.0
+  peeking:
+    simulations: 4000
+    weeks: 12
+    customers_per_arm_per_week: 700
+    base_rate: 0.02
+  # what we believe about the coupon's uplift before testing (an ASSUMPTION): normal, cut at 0
+  uplift_prior: {mean: 0.30, sd: 0.30}
+  prior_draws: 20000
+  # coupon designs to compare (ASSUMPTIONS). Missing keys come from the targeting section.
+  coupon_designs:
+    - {name: "Phase 5b coupon", discount_rate: 0.10, send_cost: 0.50}
+    - {name: "Same coupon by e-mail", discount_rate: 0.10, send_cost: 0.05}
+    - {name: "5% coupon by e-mail", discount_rate: 0.05, send_cost: 0.05}

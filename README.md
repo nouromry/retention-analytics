@@ -18,15 +18,15 @@ An end-to-end analytics platform on the [Olist Brazilian e-commerce dataset](htt
 | 3 | Data-quality tests in CI | ✅ done |
 | 4 | Orchestration with Dagster | ✅ done |
 | 5a | Retention: cohorts, time to second purchase, RFM segments | ✅ done |
-| 5b | CLV, churn drivers, forecast | ⏳ |
-| 6 | What-if simulator + A/B testing toolkit | ⏳ |
+| 5b | Customer lifetime value, return-propensity model, campaign simulation | ✅ done |
+| 6 | Decisions: causal effect of late delivery, revenue levers, experiment toolkit | ✅ done |
 | 7 | Streamlit dashboard | ⏳ |
 | 8 | AI analyst (questions → SQL on documented marts) | ⏳ |
 | 9 | Docker, deployment, write-up | ⏳ |
 
 ## Quick start
 
-Needs Python 3.11, 3.12 or 3.13 (`dagster-dbt` does not support 3.14 yet).
+Needs Python 3.12 or 3.13 (`pymc-marketing` needs 3.12+, `dagster-dbt` does not support 3.14 yet).
 
 ```bash
 python -m venv .venv
@@ -38,6 +38,9 @@ python -m pipelines.load_raw       # CSVs -> data/warehouse.duckdb, schema raw
 python -m pipelines.profile_raw    # -> docs/raw_profile.md
 dbt build --project-dir dbt --profiles-dir dbt   # models + data tests, run from the root
 python -m pipelines.dq_report      # -> docs/data_quality.md
+python -m analysis.report          # retention charts + docs/findings_retention.md
+python -m analysis.models_report   # CLV, propensity -> artifacts/, docs/findings_models.md
+python -m analysis.decisions_report  # causal effects, levers, experiments -> docs/findings_decisions.md
 python -m pytest -q                # tests (no download needed)
 ```
 
@@ -152,15 +155,15 @@ Both repeat rates count what happened inside the window.
 Every `dbt build` checks the data while it builds it: a model is only built when the tests of the
 models before it have no errors. The last real run:
 
-> **181 tests: 175 passed, 6 warnings, 0 failed, 0 skipped**
+> **198 tests: 192 passed, 6 warnings, 0 failed, 0 skipped**
 
 | Rule | Tests | Catches |
 |---|---|---|
-| Keys: `unique`, `not_null`, `not_empty_string` | 107 | Duplicates, missing ids, and amounts that could not be read as a number |
-| Links: `relationships` | 8 | An order without its customer, an item without its product |
-| Values: `non_negative`, `value_between`, `accepted_values` | 40 | Negative money, review scores outside 1-5, coordinates outside Brazil, a new status or payment type, rates outside 0-1 |
-| Volume: `row_count_between` | 10 | A load that is cut short or doubled |
-| Business rules: one SQL file each in `dbt/tests/` | 10 | Tables that disagree: monthly revenue vs orders, items vs orders, customers vs orders, cohorts, purchase numbers, delivery dates, cohort sizes, RFM coverage, a repeat rate that goes down |
+| Keys: `unique`, `not_null`, `not_empty_string` | 112 | Duplicates, missing ids, and amounts that could not be read as a number |
+| Links: `relationships` | 9 | An order without its customer, an item without its product |
+| Values: `non_negative`, `value_between`, `accepted_values` | 49 | Negative money, review scores outside 1-5, coordinates outside Brazil, a new status or payment type, rates outside 0-1 |
+| Volume: `row_count_between` | 11 | A load that is cut short or doubled |
+| Business rules: one SQL file each in `dbt/tests/` | 11 | Tables that disagree: monthly revenue vs orders, items vs orders, customers vs orders, cohorts, purchase numbers, delivery dates, cohort sizes, RFM coverage, a repeat rate that goes down, model features read from a later purchase |
 | Known issues: `known_issue` | 6 | Imperfect source data getting worse |
 
 The custom rules are in `dbt/macros/tests/`; no dbt package is used.
@@ -199,8 +202,8 @@ fixture build skips them (tag `real_data`).
 
 ## Orchestration
 
-[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 40 assets, with
-the 181 dbt tests as checks on them.
+[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 47 assets, with
+the 198 dbt tests as checks on them.
 
 ```
 raw_csv_files ─► raw/* (9 tables) ─► staging/* ─► intermediate/* ─► marts/* ─┬─► data_quality_report
@@ -247,6 +250,8 @@ dagster job execute -m orchestration.definitions -j full_pipeline_job
 | `seeds` | 2 | The RFM segment rules and the action per segment (`dbt/seeds/`) |
 | `reports` | 2 | `docs/raw_profile.md` and `docs/data_quality.md` |
 | `analysis` | 1 | `retention_analysis`: the charts in `docs/img/` and `docs/findings_retention.md` |
+| `models` | 4 | `mart_first_purchase_features` (dbt) → `clv_model` → `propensity_model` → `targeting_report`: predictions in the `predictions` schema, `artifacts/`, model card and findings |
+| `decisions` | 3 | `causal_effects` → `lever_model` → `experiment_design`: `docs/findings_decisions.md` and `artifacts/decisions_*.json` |
 
 | Job, schedule or sensor | What it does | By default |
 |---|---|---|
@@ -308,15 +313,93 @@ associations, not causes.
 
 ![Review score of the first purchase vs time to the second purchase](docs/img/time_to_second_purchase_by_first_purchase.png)
 
+## Models
+
+Customer lifetime value with BG/NBD and Gamma-Gamma (pymc-marketing), and a model of who makes a
+second purchase within 180 days, from the first purchase only (logistic regression and LightGBM,
+time-based split). Code in `analysis/` (`clv.py`, `propensity.py`, `targeting.py`), the story in
+[`notebooks/03_clv_propensity.ipynb`](notebooks/03_clv_propensity.ipynb), what each model is for and
+not for in [`docs/model_card.md`](docs/model_card.md), and all five findings with their limits in
+[`docs/findings_models.md`](docs/findings_models.md). Predictions go to
+`predictions.customer_clv` and `predictions.customer_return_propensity`; settings and assumptions
+are in `config/models.yml`.
+
+**1. The CLV model forecasts volumes well, and the future is small.** Fitted on purchases up to
+January 2018, BG/NBD predicted 608 purchases for February-July; 635
+happened. A naive "keep your past rate" forecast said 1,325. The next 12 months
+are worth about R$ 206,460, 1.4% of what these
+customers have already spent, and the top 10% hold only 25% of it.
+
+![BG/NBD vs naive forecast on the holdout period](docs/img/clv_holdout_by_frequency.png)
+
+**2. Who comes back is close to unpredictable from the first purchase.** On the latest cohorts
+(base rate 1.79%), LightGBM reaches a PR-AUC 1.19x the base
+rate and a ROC-AUC of 0.555; its top 10% has a lift of 1.32
+(95% CI 1.04-1.64). A logistic regression does as well. The category of the main
+item, the state and the purchase month move the score most (the month is partly extrapolation:
+no October-December in training); review score and late delivery point the same way as in
+Phase 5a.
+
+![SHAP values of the propensity model](docs/img/shap_beeswarm.png)
+
+**3. Under the stated assumptions, a second-purchase coupon doesn't pay.** With a
+10% discount used by everyone who comes back, a
+25% margin and R$ 0.50 per coupon, the
+coupon would have to raise returns by +163% for the top 10% by
+score (+193% for random customers). The model lowers the bar,
+not enough: measure the real uplift with an A/B test first (Phase 6).
+
+![Campaign profit and break-even uplift by targeting share](docs/img/targeting_profit.png)
+
+## Decisions
+
+Three questions a manager would ask next, answered with the uncertainty attached. Code in
+`analysis/` (`causal.py`, `levers.py`, `experiments.py`), the story in
+[`notebooks/04_decisions.ipynb`](notebooks/04_decisions.ipynb), every number in
+[`docs/findings_decisions.md`](docs/findings_decisions.md), and a reusable
+[experiment brief](docs/experiment_template.md).
+
+**What a late first delivery causes.** Adjusting for what is known at checkout (state, distance,
+category, value, freight, items, sellers, cohort month, payment, installments, promised delivery
+time) with inverse probability weighting and doubly robust AIPW:
+
+| Effect of a late first delivery | Raw difference | AIPW (95% CI) | E-value |
+|---|---|---|---|
+| Review score | -2.02 points | **-1.91** (-1.98 to -1.83) | 7.4 |
+| Second purchase within 180 days | -0.40 points | **-0.35** (-0.97 to +0.35) | 1.71 |
+
+The damage to reviews is real and robust. The effect on returning is not distinguishable from
+zero; the only clearly non-zero route from lateness to fewer returns runs through the bad review.
+
+**Which lever moves revenue.** On the August 2017 - July 2018 baseline (R$
+11,773,645), more new customers (+10%) is
+worth about R$ 1,169,717 a year, far ahead of every retention lever.
+
+![Revenue impact of each lever](docs/img/levers_tornado.png)
+
+**Testing a second-purchase coupon.** With a 2.0% base rate, detecting a +30%
+uplift needs 9,879 new customers per arm: 3.1 months of
+enrolment plus the 180-day wait, about 9 months in all (+100%:
+1,124 per arm, about 6 months). Checking the result every
+week would raise the false-positive rate from 5% to 20%. And under
+the Phase 5b costs no plausible uplift reaches break-even, so the test could not change the
+decision: redesign the coupon (a 5% coupon by e-mail breaks even at about +33%) before testing it.
+
 ## Project layout
 
 ```
 pipelines/      config.py · download.py · load_raw.py · profile_raw.py · dq_report.py
 orchestration/  Dagster: definitions.py · assets/ · jobs.py · resources.py · schedules.py · sensors.py
 analysis/       cohorts.py · survival.py · rfm.py · charts.py · report.py
-notebooks/      01_raw_profiling.ipynb · 02_retention_rfm.ipynb
+                clv.py · propensity.py · targeting.py · model_charts.py · models_report.py
+                causal.py · levers.py · experiments.py · decision_charts.py · decisions_report.py
+config/         models.yml: model settings and campaign assumptions
+artifacts/      fitted models and metrics.json (generated, not in git)
+notebooks/      01_raw_profiling.ipynb · 02_retention_rfm.ipynb · 03_clv_propensity.ipynb
+                04_decisions.ipynb
 tests/          fake Olist files with planted problems + tests
-docs/           generated reports: raw data profile, data quality, retention findings + img/
+docs/           generated reports: raw profile, data quality, retention and model findings,
+                decisions, model card, experiment template, img/
 dbt/            models (staging, intermediate, marts) · seeds · macros · tests · profiles.yml
 app/            next phases
 ```

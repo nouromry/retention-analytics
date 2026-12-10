@@ -10,7 +10,9 @@ from orchestration.assets.raw import raw_tables
 from orchestration.resources import WAREHOUSE_POOL, PipelinePaths
 from pipelines import dq_report, profile_raw
 
-MARTS = [key for key, group in dbt_models.group_names_by_key.items() if group == "marts"]
+# every dbt model in the marts schema, also the model inputs of the "models" group: the report
+# covers all their tests
+MARTS = [key for key in dbt_models.keys if key.path[0] == "marts"]
 
 
 @dg.asset(

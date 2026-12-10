@@ -42,6 +42,10 @@ models:
     marts:
       +schema: marts
       +materialized: table
+    # model inputs; same schema as the marts, own Dagster group ("models")
+    ml:
+      +schema: marts
+      +materialized: table
 
 seeds:
   retention_analytics:

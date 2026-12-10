@@ -42,6 +42,8 @@ def _style() -> None:
         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
         "axes.spines.top": False, "axes.spines.right": False,
         "legend.frameon": False, "axes.axisbelow": True,
+        # "R$ 10 ... R$ 20" would otherwise be read as a math formula between the two $
+        "text.parse_math": False,
     })
 
 
@@ -54,9 +56,9 @@ def _spread_labels(ys: list[float], min_gap: float) -> list[float]:
     return placed
 
 
-def _save(fig: plt.Figure, path: Path) -> Path:
+def _save(fig: plt.Figure, path: Path, dpi: int = 150) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150, bbox_inches="tight")
+    fig.savefig(path, dpi=dpi, bbox_inches="tight")
     plt.close(fig)
     return path
 

@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: mart_first_purchase_features
+    description: >
+      One row per customer with a revenue purchase: what their first purchase (first calendar day)
+      was like. Only orders of that day are read. Input of the return-propensity model
+      (analysis/propensity.py); the label is computed there.
+    data_tests:
+      - row_count_between:
+          arguments:
+            min: 85000
+            max: 105000
+          config:
+            tags: [real_data]
+    columns:
+      - name: customer_unique_id
+        description: Primary key.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_unique_id
+      - name: first_purchase_date
+        description: Day of the first purchase.
+        data_tests: [not_null]
+      - name: last_source_purchase_date
+        description: >
+          Latest purchase date among the orders the features come from. Always equal to
+          first_purchase_date (tested): no later purchase is used.
+        data_tests: [not_null]
+      - name: features_known_at
+        description: >
+          When the last of these facts became known (delivery or review answer). Delivery and review
+          come after the purchase by nature; a model using them can only score the customer then.
+      - name: n_orders
+        description: Orders on the first purchase day (several when a checkout is split by seller).
+      - name: order_value
+        description: Item prices + freight of the first purchase, in BRL.
+        data_tests: [not_null, non_negative]
+      - name: n_items
+        description: Items in the first purchase.
+      - name: freight_share
+        description: Freight / order value (0 to 1).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 1
+      - name: main_category
+        description: Category (English, else Portuguese, else 'unknown') of the most expensive item.
+      - name: n_sellers
+        description: Different sellers in the first purchase.
+      - name: payment_type
+        description: Payment type of the largest order.
+      - name: installments
+        description: Highest number of installments.
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 30
+      - name: used_voucher
+        description: A voucher paid part of the first purchase.
+      - name: promised_delivery_days
+        description: >
+          Days between the purchase and the delivery date promised at checkout (the longest, if the
+          first purchase has several orders). Known at checkout.
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 365
+      - name: days_to_deliver
+        description: Days from purchase to delivery (NULL if not delivered or dates unusable).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 365
+      - name: days_late
+        description: Calendar days after the promised date (negative = early).
+      - name: is_late
+        description: Delivered after the promised day.
+      - name: review_score
+        description: Lowest review score given to the first purchase (NULL without review).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 1
+                max: 5
+      - name: has_review_comment
+        description: The review has a title or a message.
+      - name: customer_state
+        description: State of the first order's delivery address.
+      - name: seller_distance_km
+        description: >
+          Great-circle distance between the customer's and the main item seller's zip prefix
+          centres. NULL when either has no coordinates.
+        data_tests:
+          - value_between:
+              arguments:
+                min: 0
+                max: 5000
+      - name: purchase_month
+        description: Month of the first purchase (1-12).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 1
+                max: 12
+      - name: purchase_weekday
+        description: ISO weekday of the first purchase (1 = Monday).
+        data_tests:
+          - value_between:
+              arguments:
+                min: 1
+                max: 7

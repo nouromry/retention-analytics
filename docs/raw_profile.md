@@ -1,6 +1,6 @@
 # Raw data profile
 
-_Generated 2026-12-06 18:53 by `python -m pipelines.profile_raw`._
+_Generated 2026-12-09 19:14 by `python -m pipelines.profile_raw`._
 
 ## Key facts
 

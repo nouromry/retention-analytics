@@ -36,6 +36,8 @@ BAD_MARTS = """
     UPDATE marts.mart_cohort_retention SET cohort_size = 7
         WHERE cohort_month = '2017-01-01' AND months_since_first = 0;
     DELETE FROM marts.mart_customer_rfm WHERE customer_unique_id = 'u1';
+    UPDATE marts.mart_first_purchase_features
+        SET last_source_purchase_date = DATE '2017-03-01' WHERE customer_unique_id = 'u1';
 """
 
 

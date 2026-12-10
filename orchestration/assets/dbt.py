@@ -20,7 +20,8 @@ class Translator(DagsterDbtTranslator):
     def get_group_name(self, dbt_resource_props: Mapping[str, Any]) -> str | None:
         if dbt_resource_props["resource_type"] == "seed":
             return "seeds"
-        return dbt_resource_props["fqn"][1]  # the folder: staging, intermediate or marts
+        folder = dbt_resource_props["fqn"][1]  # staging, intermediate, marts or ml
+        return "models" if folder == "ml" else folder
 
     def get_owners(self, dbt_resource_props: Mapping[str, Any]) -> list[str]:
         return ["team:data"]

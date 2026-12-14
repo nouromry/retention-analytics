@@ -1,0 +1,161 @@
+[
+ {
+  "id": "S02",
+  "question": "What is our repeat purchase rate?",
+  "text": "2.0% repeat purchase rate.",
+  "sql": "SELECT return_rate_180d FROM kpis LIMIT 1000",
+  "result": [
+   {
+    "return_rate_180d": 0.019564503674076583
+   }
+  ],
+  "result_rows": 1,
+  "chart": null,
+  "caveats": [],
+  "model": "openai/gpt-oss-120b"
+ },
+ {
+  "id": "A04",
+  "question": "Show monthly revenue from January to June 2018.",
+  "text": "R$ 1,101,920 in Jan, R$ 979,486 in Feb, R$ 1,152,660 in Mar, R$ 1,156,250 in Apr, R$ 1,145,690 in May, and R$ 1,020,380 in Jun.",
+  "sql": "SELECT year_month, revenue FROM monthly_metrics WHERE is_in_analysis_window AND year_month >= '2018-01' AND year_month <= '2018-06' ORDER BY year_month LIMIT 1000",
+  "result": [
+   {
+    "year_month": "2018-01",
+    "revenue": 1101920.01
+   },
+   {
+    "year_month": "2018-02",
+    "revenue": 979486.16
+   },
+   {
+    "year_month": "2018-03",
+    "revenue": 1152656.99
+   },
+   {
+    "year_month": "2018-04",
+    "revenue": 1156248.89
+   },
+   {
+    "year_month": "2018-05",
+    "revenue": 1145686.46
+   },
+   {
+    "year_month": "2018-06",
+    "revenue": 1020381.9
+   }
+  ],
+  "result_rows": 6,
+  "chart": {
+   "type": "line",
+   "x": "year_month",
+   "y": "revenue"
+  },
+  "caveats": [
+   "Months outside the analysis window (2016, Aug 2018 onwards) are incomplete."
+  ],
+  "model": "openai/gpt-oss-120b"
+ },
+ {
+  "id": "A08",
+  "question": "How many customers are in each RFM segment?",
+  "text": "Champions: 809, Loyal: 539, Can\u2019t lose: 424, At risk: 107, Promising new: 13,871, New low\u2011value: 20,554, Hibernating: 34,680, Lost: 17,500.",
+  "sql": "SELECT segment, n_customers FROM rfm_segments LIMIT 1000",
+  "result": [
+   {
+    "segment": "Champions",
+    "n_customers": 809
+   },
+   {
+    "segment": "Loyal",
+    "n_customers": 539
+   },
+   {
+    "segment": "Can't lose",
+    "n_customers": 424
+   },
+   {
+    "segment": "At risk",
+    "n_customers": 107
+   },
+   {
+    "segment": "Promising new",
+    "n_customers": 13871
+   },
+   {
+    "segment": "New low-value",
+    "n_customers": 20554
+   },
+   {
+    "segment": "Hibernating",
+    "n_customers": 34680
+   },
+   {
+    "segment": "Lost",
+    "n_customers": 17500
+   }
+  ],
+  "result_rows": 8,
+  "chart": {
+   "type": "bar",
+   "x": "segment",
+   "y": "n_customers"
+  },
+  "caveats": [],
+  "model": "openai/gpt-oss-120b"
+ },
+ {
+  "id": "A12",
+  "question": "According to the causal estimate, how much does a late first delivery change the review score?",
+  "text": "-1.9119",
+  "sql": "SELECT estimate FROM causal_effects WHERE outcome = 'review_score' AND estimator = 'aipw_ate' LIMIT 1000",
+  "result": [
+   {
+    "estimate": -1.9118968326055898
+   }
+  ],
+  "result_rows": 1,
+  "chart": null,
+  "caveats": [
+   "Based on model assumptions.",
+   "Causal estimates assume nothing important is missing from the data."
+  ],
+  "model": "openai/gpt-oss-120b"
+ },
+ {
+  "id": "A19",
+  "question": "Which state has the highest 180-day repeat rate?",
+  "text": "2.2% (state SP)",
+  "sql": "SELECT \"group\", km_repeat_180d FROM km_groups WHERE factor = 'state' ORDER BY km_repeat_180d DESC LIMIT 1",
+  "result": [
+   {
+    "group": "SP",
+    "km_repeat_180d": 0.02168469994469313
+   }
+  ],
+  "result_rows": 1,
+  "chart": null,
+  "caveats": [
+   "Differences between groups are associations, not causes."
+  ],
+  "model": "openai/gpt-oss-120b"
+ },
+ {
+  "id": "A14",
+  "question": "Which growth lever would add the most revenue at a plausible size?",
+  "text": "R$ 1,169,720",
+  "sql": "SELECT label AS lever, plausible FROM lever_tornado ORDER BY plausible DESC LIMIT 1",
+  "result": [
+   {
+    "lever": "More new customers",
+    "plausible": 1169716.5230000005
+   }
+  ],
+  "result_rows": 1,
+  "chart": null,
+  "caveats": [
+   "Lever sizes are assumptions; the revenue effects come from the data."
+  ],
+  "model": "openai/gpt-oss-120b"
+ }
+]

@@ -48,6 +48,9 @@ def temporary_paths(orch, tmp: Path):
         docs_dir=str(tmp / "docs"),
         log_dir=str(tmp / "logs"),
         dbt_target_dir=str(tmp / "target"),
+        artifacts_dir=str(tmp / "artifacts"),
+        app_data_dir=str(tmp / "app_data"),
+        ai_catalog_path=str(tmp / "catalog.json"),
     )
 
 
@@ -75,6 +78,7 @@ def test_every_asset_is_defined(orch):
         "reports": {"raw_profile_report", "data_quality_report"},
         "seeds": {f"seeds/{f.stem}" for f in (PROJECT_ROOT / "dbt" / "seeds").glob("*.csv")},
         "analysis": {"retention_analysis"},
+        "app": {"app_export", "ai_catalog"},
     }
 
 
@@ -94,6 +98,7 @@ def test_jobs_schedule_and_sensors(orch):
         dg.AssetKey("retention_analysis"), dg.AssetKey("clv_model"),
         dg.AssetKey("propensity_model"), dg.AssetKey("targeting_report"),
         *(dg.AssetKey(n) for n in ("causal_effects", "lever_model", "experiment_design")),
+        dg.AssetKey("app_export"), dg.AssetKey("ai_catalog"),
     }
 
     schedule = defs.resolve_schedule_def("daily_full_pipeline")
@@ -128,7 +133,8 @@ def test_one_step_at_a_time_uses_the_warehouse(orch):
     a = orch.assets
     for asset in (a.raw_tables, a.dbt_models, a.raw_profile_report, a.data_quality_report,
                   a.retention_analysis, a.clv_model, a.propensity_model, a.targeting_report,
-                  a.causal_effects, a.lever_model, a.experiment_design):
+                  a.causal_effects, a.lever_model, a.experiment_design, a.app_export,
+                  a.ai_catalog):
         assert asset.op.pool == orch.resources.WAREHOUSE_POOL
     settings = yaml.safe_load((PROJECT_ROOT / ".dagster_home" / "dagster.yaml").read_text("utf-8"))
     assert settings["concurrency"]["pools"]["default_limit"] == 1
@@ -195,6 +201,31 @@ def test_reports_are_written_with_metadata(two_runs):
     assert profile["order_level_repeat_rate_pct"] == 66.67
     assert profile["first_purchase"] == "2017-01-05 10:00:00"
     assert (two_runs.tmp / "docs" / "raw_profile.md").exists()
+
+
+def test_app_export_writes_what_the_fixture_allows(two_runs):
+    """Without the statistical assets, the files built from their results are skipped, not faked."""
+    first = two_runs.results[0]
+    m = metadata(first, dg.AssetKey("app_export"))
+    written = {p.stem for p in (two_runs.tmp / "app_data").glob("*.parquet")}
+    assert m["files"] == len(written) > 0
+    assert {"kpis", "monthly_metrics", "cohort_retention", "km_curves", "rfm_segments",
+            "data_quality_summary"} <= written
+    assert not written & {"clv_summary", "causal_effects", "lever_baseline", "experiment_designs"}
+    assert "clv" in m["skipped"] and "causal" in m["skipped"]
+    warnings = [msg for msg in two_runs.logs[0] if "not written" in msg]
+    assert warnings
+
+
+def test_ai_catalog_describes_what_was_exported(two_runs):
+    import json
+
+    m = metadata(two_runs.results[0], dg.AssetKey("ai_catalog"))
+    catalog = json.loads((two_runs.tmp / "catalog.json").read_text(encoding="utf-8"))
+    hosted = {t["name"] for t in catalog["modes"]["hosted"]}
+    assert hosted == {p.stem for p in (two_runs.tmp / "app_data").glob("*.parquet")}
+    assert "marts.fct_orders" in {t["name"] for t in catalog["modes"]["local"]}
+    assert m["tables"] == {"hosted": len(hosted), "local": len(catalog["modes"]["local"])}
 
 
 def test_second_run_skips_unchanged_raw_tables(two_runs):

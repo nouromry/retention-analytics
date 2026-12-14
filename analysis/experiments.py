@@ -4,15 +4,20 @@ Applied to the decision Olist faces: should we send new customers a second-purch
 coupon test in `simulate_coupon_test` is SIMULATED: its true uplift is an assumption from
 config/models.yml (experiments.simulated_true_uplift), not a measurement.
 """
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-import duckdb
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from analysis.settings import settings
+
+if TYPE_CHECKING:  # the dashboard imports this module without duckdb installed
+    import duckdb
 
 
 def _cfg() -> dict:

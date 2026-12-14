@@ -32,6 +32,10 @@ class PipelinePaths(dg.ConfigurableResource):
     dbt_target_dir: str = str(PROJECT_ROOT / "dbt" / "target" / "dagster")
     # fitted models and metrics.json (Phase 5b), not in git
     artifacts_dir: str = str(PROJECT_ROOT / "artifacts")
+    # the dashboard's data (Phase 7), committed to git
+    app_data_dir: str = str(PROJECT_ROOT / "app" / "data")
+    # the semantic catalog of the AI analyst (Phase 8), committed to git
+    ai_catalog_path: str = str(PROJECT_ROOT / "ai_analyst" / "catalog.json")
 
 
 @contextmanager

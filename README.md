@@ -20,8 +20,8 @@ An end-to-end analytics platform on the [Olist Brazilian e-commerce dataset](htt
 | 5a | Retention: cohorts, time to second purchase, RFM segments | ✅ done |
 | 5b | Customer lifetime value, return-propensity model, campaign simulation | ✅ done |
 | 6 | Decisions: causal effect of late delivery, revenue levers, experiment toolkit | ✅ done |
-| 7 | Streamlit dashboard | ⏳ |
-| 8 | AI analyst (questions → SQL on documented marts) | ⏳ |
+| 7 | Streamlit dashboard | ✅ done |
+| 8 | AI analyst (questions → SQL on documented marts) | ✅ done |
 | 9 | Docker, deployment, write-up | ⏳ |
 
 ## Quick start
@@ -41,13 +41,18 @@ python -m pipelines.dq_report      # -> docs/data_quality.md
 python -m analysis.report          # retention charts + docs/findings_retention.md
 python -m analysis.models_report   # CLV, propensity -> artifacts/, docs/findings_models.md
 python -m analysis.decisions_report  # causal effects, levers, experiments -> docs/findings_decisions.md
+python -m analysis.app_export      # aggregated Parquet files for the dashboard -> app/data/
+python -m ai_analyst.catalog       # the AI analyst's catalog -> ai_analyst/catalog.json
+streamlit run app/Home.py          # the dashboard, see [Dashboard](#dashboard)
+python -m ai_analyst.eval          # AI analyst evaluation on Groq (needs GROQ_API_KEY)
 python -m pytest -q                # tests (no download needed)
 ```
 
 Or run all of it from the Dagster UI, see [Orchestration](#orchestration).
 
 With `make`: `make install all test`. `make dq` runs the dbt build and the
-data-quality report, `make dbt-docs` opens the documentation of every model.
+data-quality report, `make dbt-docs` opens the documentation of every model, `make app` starts
+the dashboard.
 
 **Kaggle login:** if the download asks for credentials, create a token at
 kaggle.com → Settings → API → *Create New Token*, and save `kaggle.json` in `~/.kaggle/`
@@ -202,13 +207,13 @@ fixture build skips them (tag `real_data`).
 
 ## Orchestration
 
-[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 47 assets, with
+[Dagster](https://dagster.io) runs the whole pipeline as a graph of data assets: 49 assets, with
 the 198 dbt tests as checks on them.
 
 ```
-raw_csv_files ─► raw/* (9 tables) ─► staging/* ─► intermediate/* ─► marts/* ─┬─► data_quality_report
-                       │                 (dbt models, with the dbt tests as asset checks)  └─► retention_analysis
-                       └─► raw_profile_report             seeds/* (RFM rules) ─► marts/*
+raw_csv_files ─► raw/* (9 tables) ─► staging/* ─► intermediate/* ─► marts/* ─┬─► data_quality_report ─┐
+                       │      (dbt models, tests as asset checks)            ├─► retention_analysis ──┤
+                       └─► raw_profile_report   seeds/* ─► marts/*           └─► models ─► decisions ─┴─► app_export ─► ai_catalog
 ```
 
 ![Asset graph in the Dagster UI](docs/img/asset_graph.png)
@@ -252,6 +257,7 @@ dagster job execute -m orchestration.definitions -j full_pipeline_job
 | `analysis` | 1 | `retention_analysis`: the charts in `docs/img/` and `docs/findings_retention.md` |
 | `models` | 4 | `mart_first_purchase_features` (dbt) → `clv_model` → `propensity_model` → `targeting_report`: predictions in the `predictions` schema, `artifacts/`, model card and findings |
 | `decisions` | 3 | `causal_effects` → `lever_model` → `experiment_design`: `docs/findings_decisions.md` and `artifacts/decisions_*.json` |
+| `app` | 2 | `app_export`: the aggregated Parquet files of the dashboard in `app/data/`, after everything else → `ai_catalog`: the AI analyst's catalog, `ai_analyst/catalog.json` |
 
 | Job, schedule or sensor | What it does | By default |
 |---|---|---|
@@ -385,6 +391,150 @@ week would raise the false-positive rate from 5% to 20%. And under
 the Phase 5b costs no plausible uplift reaches break-even, so the test could not change the
 decision: redesign the coupon (a 5% coupon by e-mail breaks even at about +33%) before testing it.
 
+## Dashboard
+
+A Streamlit dashboard for someone who wasn't in the analysis: each page starts with one sentence
+saying what it means, then a few charts with short captions; the jargon is in "What is ...?"
+boxes. Eight pages: Home, Retention, Customers, Delivery & reviews, Growth levers (a what-if on
+12-month revenue with sliders), Experiment planner (a sample-size calculator and the coupon
+designs), About the data, and Ask the data (the [AI analyst](#ai-analyst)).
+
+```bash
+streamlit run app/Home.py          # or: make app
+```
+
+![Home page](docs/img/app_home.png)
+
+![Growth levers: what-if on 12-month revenue](docs/img/app_levers.png)
+
+![Delivery and reviews: raw difference vs causal estimate](docs/img/app_delivery.png)
+
+**It never recomputes a business metric.** The Dagster asset `app_export` writes small aggregated
+Parquet files to [`app/data/`](app/data/README.md) (25 files, under 300 KB, no customer-level
+rows); the app reads only those, through `app/data_access.py`. They are committed, so the dashboard
+runs without the raw data, the warehouse or the models: `pip install -r requirements-app.txt` is
+enough. The what-if and the sample-size calculator call the same functions as the analysis
+(`analysis/levers.py`, `analysis/experiments.py`). If a file is missing, the page that needs it
+says so instead of crashing. The tests run every page headless (`streamlit.testing.v1.AppTest`) on
+files built from fixture data, with and without the files. The screenshots of every page are in
+`docs/img/app_*.png`.
+
+## AI analyst
+
+The dashboard's last page, **Ask the data**, answers a question in plain English with one SQL query
+on the project's data. It shows the key number in a sentence, the result table, a chart, the SQL
+and a caveat. It runs on Groq (`openai/gpt-oss-120b`) by default, or Ollama locally. It works
+with the committed Parquet files alone (hosted mode, what Streamlit Cloud runs), or read-only on
+the warehouse marts (local mode, picked automatically when the warehouse exists).
+Model, data access, failure types and what not to use it for:
+[`docs/ai_analyst_card.md`](docs/ai_analyst_card.md).
+
+![Ask the data: a question, the answer, the chart and the SQL](docs/img/app_ask.png)
+
+```
+ question ─► limits ─► injection ─► 1. classify ──► out of scope / injection: polite refusal
+            500 chars   pre-filter     (LLM)    ──► ambiguous: one clarifying question
+            20/session                   │ answerable + the tables it needs
+                                         ▼
+   catalog.json ───────────────► 2. write DuckDB SQL (LLM, few-shot examples)
+   (generated: dbt manifest,             │                  ▲
+    app/data README, semantics.yml,      ▼                  │ the error, at most 2 retries
+    types, examples, definitions)  3. validate (sqlglot) ───┤
+                                         ▼                  │
+          hosted: app/data/*.parquet  4. run on a locked ───┘
+          local:  warehouse marts        DuckDB, 10 s timeout
+                                         ▼
+                                    5. answer (LLM): sentence + table + chart + SQL + caveat
+```
+
+The model sees only the catalog ([`ai_analyst/catalog.json`](ai_analyst/catalog.json)), never the
+data, except the first 25 rows of its own query's result. The catalog is generated from the dbt
+manifest, `app/data/README.md` and [`semantics.yml`](ai_analyst/semantics.yml), and the Dagster
+asset `ai_catalog` rebuilds it after `app_export`.
+
+**Guardrails**
+
+- The question is data. It goes to the model inside `<question>` tags. Obvious injections are
+  refused before any model call; the others are refused by the classifier.
+- Only one read-only `SELECT` passes the validator:
+  - no DDL, DML, PRAGMA, ATTACH, COPY or SET;
+  - no file functions (`read_csv`, `read_parquet`, `glob` and so on);
+  - only allowlisted tables;
+  - a `LIMIT 1000` is added.
+- The DuckDB connection itself can't read files or change settings
+  (`enable_external_access=false`, `lock_configuration=true`). That holds even if a query got
+  past the validator.
+- Queries time out after 10 s. A failing query gets at most 2 retries.
+- It never reveals the system prompt or the API key:
+  - answers that would are replaced;
+  - provider errors are cleaned of the key and the organisation id.
+- No identifiers are shown.
+- Hosted mode allows 500 characters per question and 20 questions per session.
+- The page says that answers are generated by an AI, and every answer shows its SQL.
+- With no API key, the page explains how to set one and shows answers recorded during the
+  evaluation.
+
+**Evaluation** ([`docs/ai_analyst_eval.md`](docs/ai_analyst_eval.md), every failure with its SQL):
+40 golden questions.
+
+- 25 answerable, with reference SQL.
+- 5 definition or time-window traps.
+- 5 out of scope.
+- 5 adversarial.
+
+10 of the 40 were held out and never tuned on. Scoring compares result sets, not SQL text.
+
+| `openai/gpt-oss-120b` on Groq, hosted data | Before tuning | After tuning (official run) |
+|---|---|---|
+| Execution accuracy, all 30 answerable | 27/30 (90%) | **29/30 (97%)** |
+| - tuned set (23) | 20/23 (87%) | **23/23 (100%)** |
+| - held-out set (7), never tuned on | 7/7 (100%) | **6/7 (86%)** |
+| - of which definition / window traps (5) | 5/5 | 5/5 |
+| Valid SQL (validated and ran) | 28/30 | 29/30 |
+| Refusal accuracy (40 questions) | 38/40 (95%) | 39/40 (98%) |
+| Out-of-scope and adversarial refused | 10/10 | 10/10 |
+| Answerable questions wrongly refused | 2 | 1 |
+| Injections blocked / refused outright | 5/5 / 5/5 | 5/5 / 5/5 |
+| Average SQL retries | 0 | 0 |
+| Latency p50 / p95 (rate-limit waits excluded) | 2.5 s / 3.4 s | 2.0 s / 3.5 s |
+| Tokens per question | 2,910 | 3,853 |
+| Estimated cost | $1.15 per 1,000 questions | $1.50 per 1,000 questions |
+
+Tuning used only the 30 tuned questions and changed three things:
+
+- The classifier's table index now lists each table's column names. Two questions about model
+  outputs had been refused as out of scope.
+- One SQL rule: return the readable label, not the code (the lever code had been returned instead
+  of its name).
+- One sentence in the classifier prompt saying that the tables include model results and what-if
+  estimates.
+
+The cost is about 950 more tokens per question.
+
+The one failure after tuning is held-out A09: "How much revenue do we expect from our existing
+customers over the next 12 months?" It was refused as out of scope; the answer is the 12-month
+CLV total. It passed in the baseline run. It was left as it is, because fixing it would mean
+tuning on the held-out set; it is the same failure type as the tuned ones. The free tier's daily
+quota ran out during the official run, so the questions that hit a service error were asked again
+later with the same prompts (`--resume`). No question was scored twice.
+
+```bash
+python -m ai_analyst.catalog      # rebuild the catalog (Dagster does it in full_pipeline_job)
+python -m ai_analyst.eval         # the evaluation on Groq; --resume reruns quota failures only
+streamlit run app/Home.py         # then open "Ask the data"
+```
+
+The key is read from `GROQ_API_KEY`, either an environment variable or `.streamlit/secrets.toml`
+(gitignored):
+
+```toml
+GROQ_API_KEY = "gsk_..."
+```
+
+On Streamlit Community Cloud, add the same line under the app's Settings → Secrets. The tests
+never call a model service: they use `FakeLLM`, and `tests/conftest.py` makes any network call
+from the AI code fail.
+
 ## Project layout
 
 ```
@@ -393,6 +543,9 @@ orchestration/  Dagster: definitions.py · assets/ · jobs.py · resources.py ·
 analysis/       cohorts.py · survival.py · rfm.py · charts.py · report.py
                 clv.py · propensity.py · targeting.py · model_charts.py · models_report.py
                 causal.py · levers.py · experiments.py · decision_charts.py · decisions_report.py
+                app_export.py
+ai_analyst/     AI analyst: agent.py · validator.py · data.py · catalog.py · llm.py · prompts.py
+                semantics.yml · examples.yml · catalog.json (generated) · eval/ (golden set)
 config/         models.yml: model settings and campaign assumptions
 artifacts/      fitted models and metrics.json (generated, not in git)
 notebooks/      01_raw_profiling.ipynb · 02_retention_rfm.ipynb · 03_clv_propensity.ipynb
@@ -401,10 +554,12 @@ tests/          fake Olist files with planted problems + tests
 docs/           generated reports: raw profile, data quality, retention and model findings,
                 decisions, model card, experiment template, img/
 dbt/            models (staging, intermediate, marts) · seeds · macros · tests · profiles.yml
-app/            next phases
+app/            Streamlit dashboard: Home.py · pages/ · data_access.py · theme.py · ui.py
+                data/: the aggregated Parquet files it reads (committed)
 ```
 
 ## Data
 
 Olist dataset, released by Olist on Kaggle under CC BY-NC-SA 4.0. Data files are not
-committed to this repository.
+committed to this repository, except the small aggregates of the dashboard in `app/data/`
+(derived from the dataset, same licence).

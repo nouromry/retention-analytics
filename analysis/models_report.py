@@ -98,6 +98,7 @@ def run_clv(con: duckdb.DuckDBPyConnection, artifacts: Path = ARTIFACTS_DIR,
         "repeat_customers": int(repeaters.sum()),
         "mean_p_alive_one_time_buyers": float(predictions.p_alive[~repeaters].mean()),
         "by_segment": seg.to_dict(orient="records"),
+        "by_decile": clv.clv_by_decile(predictions).to_dict(orient="records"),
     }
     img = docs / "img"
     model_charts.clv_holdout(holdout.by_group, {"actual": holdout.actual,
@@ -116,6 +117,20 @@ def run_clv(con: duckdb.DuckDBPyConnection, artifacts: Path = ARTIFACTS_DIR,
 
 
 # ---------- stage 2: propensity
+
+def gains_table(y: np.ndarray, scores: dict[str, np.ndarray], steps: int = 100) -> list[dict]:
+    """Share of all returners found when contacting the top x% by score, per model."""
+    y = np.asarray(y)
+    rows = []
+    for name, s in scores.items():
+        found = np.cumsum(y[np.argsort(-s, kind="stable")]) / max(y.sum(), 1)
+        for k in range(steps + 1):
+            share = k / steps
+            idx = round(share * len(y)) - 1
+            rows.append({"model": name, "share": share,
+                         "returners_found": float(found[idx]) if idx >= 0 else 0.0})
+    return rows
+
 
 def _phase_5a_comparison(importance: pd.Series, values) -> list[dict]:
     data = pd.DataFrame(values.data, columns=values.feature_names)
@@ -165,6 +180,9 @@ def run_propensity(con: duckdb.DuckDBPyConnection, artifacts: Path = ARTIFACTS_D
     model_charts.shap_dependence(values, top3, img / CHARTS["shap_dependence"])
 
     metrics = {**r.metrics, "predictions_written": int(written),
+               "gains": gains_table(te.label.to_numpy(), {
+                   "lightgbm": r.test_scores.score_raw.to_numpy(),
+                   "logistic": r.test_scores.score_logistic.to_numpy()}),
                "cv_grid": r.cv_grid.to_dict(orient="records"),
                "shap_importance": importance.to_dict(), "shap_top3": top3,
                "phase_5a_comparison": _phase_5a_comparison(importance, values)}
@@ -188,6 +206,7 @@ def run_targeting(con: duckdb.DuckDBPyConnection, artifacts: Path = ARTIFACTS_DI
     curve = targeting.campaign_curve(scores, aov)
     summary = targeting.summarize(curve, aov)
     summary["scenarios"] = targeting.scenarios(scores, aov).to_dict(orient="records")
+    summary["curve"] = curve.replace([np.inf, -np.inf], np.nan).to_dict(orient="records")
     model_charts.targeting(curve, summary, docs / "img" / CHARTS["targeting"])
     _write_json(artifacts / "targeting_metrics.json", summary)
 

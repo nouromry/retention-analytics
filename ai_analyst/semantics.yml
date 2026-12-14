@@ -1,0 +1,285 @@
+# What the AI analyst needs to know beyond the data itself. ai_analyst/catalog.py merges this
+# with dbt's manifest.json (descriptions of the marts) and app/data/README.md (one line per
+# Parquet file) into ai_analyst/catalog.json. Only that catalog is shown to the model.
+#
+# {start}, {end} and {as_of} are filled in from the analysis window in dbt/dbt_project.yml.
+
+definitions:
+  - term: Customer
+    meaning: One person (customer_unique_id). Olist creates a new customer_id for every order, so never count customer_id.
+  - term: Purchase
+    meaning: One customer on one calendar day. Several orders on the same day (a basket split between sellers) are one purchase.
+  - term: Repeat / return rate
+    meaning: Share of new customers who make a second purchase (another calendar day) within 180 days of their first, estimated with Kaplan-Meier so that customers not yet watched for 180 days count correctly. Overall it is kpis.return_rate_180d (about 2%). Not orders, not same-day orders.
+  - term: Revenue
+    meaning: Item prices + freight (order_value) of revenue orders (not canceled or unavailable, with items), in Brazilian reais (R$).
+  - term: Analysis window
+    meaning: "{start} to {end}: the months with complete data. Totals and rates for 'the business' use only this window (kpis has them); months before and after are incomplete. Data as of {as_of}."
+  - term: Late delivery
+    meaning: Delivered on a later calendar day than the date promised at checkout.
+  - term: Cohort
+    meaning: The customers whose first purchase was in the same month.
+  - term: Association vs cause
+    meaning: Differences between groups (by review, state, payment, delivery) are associations. Only causal_effects estimates what late delivery itself causes.
+
+# Hosted mode: one table per app/data/*.parquet. `dbt_model` reuses the column descriptions of
+# that mart; `columns` adds or overrides descriptions. `caveat` is shown with every answer that
+# uses the table.
+hosted:
+  kpis:
+    columns:
+      revenue: Total revenue (R$) of revenue orders in the analysis window.
+      orders: Revenue orders in the analysis window.
+      customers: People (customer_unique_id) with a revenue order in the analysis window.
+      late_delivery_rate: Share of the window's revenue orders delivered late (0 to 1), among those with usable dates.
+      avg_review_score: Average review score (1 to 5) of the window's revenue orders with a review.
+      return_rate_180d: Share of new customers with a second purchase within 180 days (Kaplan-Meier, 0 to 1). THE repeat/return rate.
+      return_rate_180d_ci_low: Lower end of the 95% interval of return_rate_180d.
+      return_rate_180d_ci_high: Upper end of the 95% interval of return_rate_180d.
+      new_customers: People whose first purchase is in the analysis window.
+      window_start: First day of the analysis window.
+      window_end: Last day of the analysis window.
+  monthly_metrics:
+    dbt_model: metrics_monthly
+    columns:
+      month_start: First day of the month (TIMESTAMP).
+      year_month: The month as text, 'YYYY-MM'.
+      is_in_analysis_window: True for the months of the analysis window. Filter on it for totals; other months are incomplete.
+    caveat: Months outside the analysis window (2016, Aug 2018 onwards) are incomplete.
+  cohort_retention:
+    dbt_model: mart_cohort_retention
+    columns:
+      cohort_month: Month of the customers' first purchase (TIMESTAMP, first day of the month).
+      calendar_month: cohort_month + months_since_first (TIMESTAMP).
+  km_curves:
+    columns:
+      day: Days since the first purchase, 0 to 365.
+      repeat_probability: Share of the group's customers who made a second purchase by this day (Kaplan-Meier, 0 to 1).
+      ci_low: Lower end of the 95% interval.
+      ci_high: Upper end of the 95% interval.
+      factor: "Grouping: 'overall' (one curve, group 'all customers'), 'review', 'delivery', 'state', 'payment_type', 'freight_share'."
+      group: The group within the factor, e.g. '1-2' (review), 'late' (delivery), 'SP' (state), 'voucher' (payment_type).
+      customers: New customers in the group.
+    caveat: Differences between groups are associations, not causes.
+  km_groups:
+    columns:
+      factor: "'review', 'delivery', 'state', 'payment_type' or 'freight_share' (of the first purchase)."
+      group: "The group: review '1-2', '3', '4-5', 'no review'; delivery 'on time', 'late', 'not delivered or no usable dates'; state 'SP', 'RJ', 'MG', 'RS', 'PR', 'other'; payment_type 'credit_card', 'boleto', 'voucher', 'debit_card'; freight_share 'low (<14%)', 'middle (14%-24%)', 'high (>24%)'."
+      customers: New customers in the group.
+      km_repeat_180d: Share with a second purchase within 180 days (Kaplan-Meier, 0 to 1). Use this for the group's repeat rate.
+      km_ci_low: Lower end of the 95% interval of km_repeat_180d.
+      km_ci_high: Upper end of the 95% interval of km_repeat_180d.
+      watched_180d: Customers whose first purchase is at least 180 days before the end of the window.
+      returned_180d: Of watched_180d, those who came back within 180 days.
+      rate_180d: returned_180d / watched_180d (simple rate on fully watched customers).
+      wilson_low: Lower end of the 95% Wilson interval of rate_180d.
+      wilson_high: Upper end of the 95% Wilson interval of rate_180d.
+      too_small: True when the group has too few customers to trust its numbers.
+    caveat: Differences between groups are associations, not causes.
+  km_factors:
+    columns:
+      factor: "'review', 'delivery', 'state', 'payment_type' or 'freight_share'."
+      label: The factor in words.
+      p_value: Log-rank test p-value of a difference between the groups' curves.
+      best_group: Group with the highest 180-day repeat rate.
+      best_rate: Its km_repeat_180d (0 to 1).
+      worst_group: Group with the lowest 180-day repeat rate.
+      worst_rate: Its km_repeat_180d (0 to 1).
+      gap_points: best_rate - worst_rate, in percentage points.
+      ratio: best_rate / worst_rate.
+      significant: True when the difference is statistically significant (after correction for testing 5 factors).
+    caveat: Differences between groups are associations, not causes.
+  rfm_segments:
+    dbt_model: mart_rfm_segments
+    columns:
+      segment_order: Display order of the segments, 1 = Champions.
+      segment: "Segment name: 'Champions', 'Loyal', \"Can't lose\", 'At risk', 'Promising new', 'New low-value', 'Hibernating', 'Lost'."
+      avg_r_score: Average recency score (1 to 5, 5 = most recent).
+      avg_frequency: Average number of purchase days.
+      avg_monetary: Average revenue per customer (R$).
+  rfm_grid:
+    columns:
+      r_score: Recency score, 1 to 5 (5 = bought most recently).
+      m_score: Monetary score, 1 to 5 (5 = spent the most).
+      customers: Customers with this pair of scores.
+      revenue: Their revenue (R$) up to the end of the window.
+  clv_summary:
+    columns:
+      total_clv_12m: Expected revenue (R$) from all existing customers over the next 12 months (BG/NBD + Gamma-Gamma model).
+      historical_spend: What these customers have spent so far (R$).
+      clv_vs_historical_spend: total_clv_12m / historical_spend.
+      top10_share: Share of total_clv_12m held by the 10% of customers with the highest CLV (0 to 1).
+      customers: Customers scored.
+      repeat_customers: Customers with 2 or more purchase days.
+      holdout_actual: Repeat purchases actually made in the holdout period (model check).
+      holdout_bgnbd: Repeat purchases the model predicted for the holdout period.
+      holdout_naive: Repeat purchases a naive average predicted for the holdout period.
+      monthly_discount_rate: Monthly discount rate used for future revenue.
+    caveat: CLV is a model prediction, not a measurement.
+  clv_segments:
+    columns:
+      segment: RFM segment.
+      customers: Customers in the segment.
+      clv_12m: Expected revenue (R$) of the segment over the next 12 months.
+      avg_clv_12m: Expected 12-month revenue per customer (R$).
+      avg_p_alive: Average probability the customer is still active (0 to 1).
+      historical_spend: What the segment has spent so far (R$).
+      share_of_clv: Share of all customers' expected 12-month revenue (0 to 1).
+    caveat: CLV is a model prediction, not a measurement.
+  clv_deciles:
+    columns:
+      clv_decile: Customers in tenths by expected 12-month revenue, 10 = highest.
+      customers: Customers in the decile.
+      clv_12m: Expected revenue (R$) of the decile over the next 12 months.
+      avg_clv_12m: Expected 12-month revenue per customer (R$).
+      avg_p_alive: Average probability the customer is still active (0 to 1).
+      share_of_clv: Share of all customers' expected 12-month revenue (0 to 1).
+    caveat: CLV is a model prediction, not a measurement.
+  propensity_summary:
+    columns:
+      base_rate: Share of test customers who came back within 180 days (0 to 1).
+      pr_auc: Precision-recall AUC of the LightGBM return model.
+      pr_auc_over_base: pr_auc / base_rate (1 = no better than random).
+      roc_auc: ROC AUC of the model (0.5 = random).
+      top10_lift: How many times more returners the top 10% of scores hold than 10% picked at random.
+      top10_capture: Share of all returners found in the top 10% of scores (0 to 1).
+      top10_lift_ci_low: Lower end of the 95% interval of top10_lift.
+      top10_lift_ci_high: Upper end of the 95% interval of top10_lift.
+      test_customers: Customers in the test period.
+      shap_top3: The three features that matter most to the model.
+      break_even_uplift_top10: Coupon uplift needed to break even when sending to the top 10% of scores (1.0 = +100%).
+      break_even_uplift_random: The same when sending to 10% picked at random.
+    caveat: The return model is weak; it barely beats random.
+  propensity_gains:
+    columns:
+      model: "'lightgbm' or 'logistic'."
+      share: Share of customers contacted, highest scores first (0 to 1).
+      returners_found: Share of all returners among them (0 to 1).
+  targeting_curve:
+    columns:
+      share: Share of new customers sent a coupon, highest model scores first (0 to 1).
+      customers: Number of customers sent a coupon.
+      returners_model: Expected returners among them when picked by the model.
+      returners_random: Expected returners when picked at random.
+      profit_model: Expected profit (R$) of the campaign, picked by the model (under the Phase 5b cost assumptions).
+      profit_random: Expected profit (R$), picked at random.
+      break_even_uplift_model: Coupon uplift needed to break even, picked by the model (1.0 = +100%).
+      break_even_uplift_random: The same, picked at random.
+    caveat: Costs and coupon effect are assumptions, not measurements.
+  causal_effects:
+    columns:
+      outcome: "'review_score' (review stars, 1 to 5) or 'label' (bought again within 180 days, 0/1; effects in probability, 0.01 = 1 percentage point)."
+      estimator: "'naive' (raw difference), 'ipw_ate' (weighted), 'aipw_ate' (the main causal estimate, average over all customers), 'aipw_att' (causal, on the customers whose delivery was late)."
+      label: The estimator in words.
+      estimate: Effect of a late first delivery on the outcome (late minus on time).
+      ci_low: Lower end of the 95% bootstrap interval.
+      ci_high: Upper end of the 95% bootstrap interval.
+      evalue: E-value of the estimate (how strong a hidden confounder would have to be to explain it away).
+      evalue_ci: E-value of the interval end closest to zero (1 = the interval already includes zero).
+    caveat: Causal estimates assume nothing important is missing from the data.
+  causal_summary:
+    columns:
+      customers_with_treatment: New customers with a known delivery outcome.
+      late: Of them, those whose first delivery was late.
+      late_rate: late / customers_with_treatment.
+      kept_after_trim: Customers kept after dropping those without comparable customers.
+      trimmed: Customers dropped.
+      trimmed_late: Late customers dropped.
+      bootstrap: Bootstrap rounds for the intervals.
+      max_abs_smd_before: Largest standardized difference between late and on-time customers before weighting.
+      max_abs_smd_after: The same after weighting (below 0.1 = balanced).
+      mediated_indirect: Part of the effect on buying again that goes through the bad review (probability).
+      mediated_indirect_ci_low: Lower end of its 95% interval.
+      mediated_indirect_ci_high: Upper end of its 95% interval.
+      mediated_total: Total effect on buying again in the mediation model (probability).
+      return_risk_ratio: Chance of buying again when late / when on time.
+  lever_baseline:
+    columns:
+      start: First day of the 12-month baseline (text, YYYY-MM-DD).
+      end: Last day of the baseline (text).
+      new_customers: New customers in the baseline year.
+      first_order_value: Average first purchase value (R$).
+      first_order_revenue: Revenue of first purchases (R$).
+      repeat_revenue: Revenue of repeat purchases in the baseline year (R$).
+      repeat_revenue_from_new: Repeat revenue from customers new in the baseline year (R$).
+      total_revenue: Revenue of the baseline year (R$).
+      second_purchase_value: Average value of a second purchase (R$).
+      late_rate_new: Share of new customers whose first delivery was late.
+      return_rate_180d: 180-day return rate used by the what-if model.
+      model_revenue: Revenue the what-if model reproduces (equals total_revenue).
+      late_effect_att: Causal effect of a late delivery on buying again, on late customers (probability).
+      late_effect_ci_low: Lower end of its 95% interval.
+      late_effect_ci_high: Upper end of its 95% interval.
+  lever_tornado:
+    columns:
+      lever: "Lever code: 'new_customers_pct', 'first_order_value_pct', 'return_rate_points', 'late_deliveries_reduction_pct'."
+      label: The lever in words; use it to name a lever in an answer.
+      size_low: Cautious size of the change (0.05 = +5%; for return_rate_points 0.005 = +0.5 points).
+      size_plausible: Plausible size.
+      size_high: Ambitious size.
+      low: Extra revenue (R$) over 12 months at size_low.
+      plausible: Extra revenue (R$) over 12 months at size_plausible.
+      high: Extra revenue (R$) over 12 months at size_high.
+      plausible_share_of_revenue: plausible / baseline revenue.
+    caveat: Lever sizes are assumptions; the revenue effects come from the data.
+  lever_sensitivity:
+    columns:
+      lever: The lever in words.
+      size: Size of the change (0.1 = +10%).
+      impact: Extra revenue (R$) over 12 months.
+      impact_effect_ci_low: Extra revenue at one end of the causal effect's interval (late-delivery lever only).
+      impact_effect_ci_high: Extra revenue at the other end.
+    caveat: Lever sizes are assumptions; the revenue effects come from the data.
+  experiment_summary:
+    columns:
+      base_rate: 180-day return rate of new customers, the control rate of a coupon test (0 to 1).
+      second_purchase_value: Average value of a second purchase (R$).
+      new_customers_per_month: New customers per month available for a test.
+      alpha: False-positive risk of the planned test.
+      power: Chance the planned test detects a real effect.
+      peeking_naive: False-positive rate when checking every week and stopping at the first significant result.
+      peeking_fixed_horizon: False-positive rate when looking once at the end.
+      peeking_alpha_spending: False-positive rate with stricter weekly checks (alpha spending).
+      peeking_weeks: Weeks of checks in the peeking simulation.
+      simulated_true_uplift: True uplift of the SIMULATED coupon test (an assumption).
+      simulated_rel_uplift: Uplift the simulated test measured.
+      simulated_ci_low: Lower end of its 95% interval.
+      simulated_ci_high: Upper end of its 95% interval.
+      simulated_launch: Whether the simulated test's decision was to launch.
+      break_even_uplift: Uplift the current coupon needs to pay for itself (1.0 = +100%).
+    caveat: The coupon test result is simulated, not real.
+  experiment_sizes:
+    columns:
+      relative_uplift: Uplift to detect (0.3 = +30%).
+      n_per_arm: Customers needed in each group (coupon / no coupon).
+      enrollment_months: Months to enrol them.
+      follow_up_months: Months to wait for the outcome (180 days).
+      total_months: Months until the answer.
+  experiment_designs:
+    columns:
+      design: Coupon design.
+      break_even_uplift: Uplift needed to pay for itself (1.0 = +100%).
+      p_coupon_pays: Chance the coupon pays, under the belief about its effect (0 to 1).
+      blind_launch_expected_profit: Expected profit per year (R$) of launching without a test.
+      blind_launch_expected_loss: Expected loss per year (R$) of the wrong launch decision.
+      test_cost: Cost of running the test (R$).
+      evpi: The most a test could be worth (R$), expected value of perfect information.
+      customers_per_year: New customers per year.
+      worth_testing: True when evpi > test_cost.
+    caveat: Costs and the belief about the coupon's effect are assumptions.
+  peeking:
+    columns:
+      looks: Number of weekly looks at the results so far.
+      false_positive_rate: Share of simulated no-effect tests wrongly declared a winner (0 to 1).
+  data_quality_tests:
+    columns:
+      model: The dbt model the test checks.
+      kind: Kind of test (not_null, unique, known_issue, ...).
+      status: "'pass', 'warn', 'fail' or 'error'."
+      failing_rows: Rows that fail the test.
+      severity: When the test warns and when it fails.
+      description: What the test checks.
+  data_quality_summary:
+    columns:
+      status: "'pass', 'warn', 'fail' or 'error'."
+      tests: Number of tests with this status.

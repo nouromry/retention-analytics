@@ -1,0 +1,3988 @@
+{
+ "generated_at": "2026-12-11T20:45:30+00:00",
+ "definitions": [
+  {
+   "term": "Customer",
+   "meaning": "One person (customer_unique_id). Olist creates a new customer_id for every order, so never count customer_id."
+  },
+  {
+   "term": "Purchase",
+   "meaning": "One customer on one calendar day. Several orders on the same day (a basket split between sellers) are one purchase."
+  },
+  {
+   "term": "Repeat / return rate",
+   "meaning": "Share of new customers who make a second purchase (another calendar day) within 180 days of their first, estimated with Kaplan-Meier so that customers not yet watched for 180 days count correctly. Overall it is kpis.return_rate_180d (about 2%). Not orders, not same-day orders."
+  },
+  {
+   "term": "Revenue",
+   "meaning": "Item prices + freight (order_value) of revenue orders (not canceled or unavailable, with items), in Brazilian reais (R$)."
+  },
+  {
+   "term": "Analysis window",
+   "meaning": "1 January 2017 to 31 July 2018: the months with complete data. Totals and rates for 'the business' use only this window (kpis has them); months before and after are incomplete. Data as of 2018-08-01."
+  },
+  {
+   "term": "Late delivery",
+   "meaning": "Delivered on a later calendar day than the date promised at checkout."
+  },
+  {
+   "term": "Cohort",
+   "meaning": "The customers whose first purchase was in the same month."
+  },
+  {
+   "term": "Association vs cause",
+   "meaning": "Differences between groups (by review, state, payment, delivery) are associations. Only causal_effects estimates what late delivery itself causes."
+  }
+ ],
+ "modes": {
+  "hosted": [
+   {
+    "name": "causal_effects",
+    "rows": 8,
+    "description": "Effect of a late first delivery on review score and on returning: raw difference, IPW, AIPW, with 95% intervals and E-values (built from artifacts/decisions_causal.json)",
+    "caveat": "Causal estimates assume nothing important is missing from the data.",
+    "columns": [
+     {
+      "name": "outcome",
+      "type": "VARCHAR",
+      "examples": [
+       "review_score",
+       "label"
+      ],
+      "description": "'review_score' (review stars, 1 to 5) or 'label' (bought again within 180 days, 0/1; effects in probability, 0.01 = 1 percentage point)."
+     },
+     {
+      "name": "estimator",
+      "type": "VARCHAR",
+      "examples": [
+       "naive",
+       "ipw_ate",
+       "aipw_ate"
+      ],
+      "description": "'naive' (raw difference), 'ipw_ate' (weighted), 'aipw_ate' (the main causal estimate, average over all customers), 'aipw_att' (causal, on the customers whose delivery was late)."
+     },
+     {
+      "name": "label",
+      "type": "VARCHAR",
+      "examples": [
+       "Raw difference",
+       "Weighted (IPW)",
+       "Causal estimate (AIPW)"
+      ],
+      "description": "The estimator in words."
+     },
+     {
+      "name": "estimate",
+      "type": "DOUBLE",
+      "examples": [
+       "-2.016",
+       "-1.885",
+       "-1.912"
+      ],
+      "description": "Effect of a late first delivery on the outcome (late minus on time)."
+     },
+     {
+      "name": "ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "-2.084",
+       "-1.965",
+       "-1.989"
+      ],
+      "description": "Lower end of the 95% bootstrap interval."
+     },
+     {
+      "name": "ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "-1.964",
+       "-1.808",
+       "-1.833"
+      ],
+      "description": "Upper end of the 95% bootstrap interval."
+     },
+     {
+      "name": "evalue",
+      "type": "DOUBLE",
+      "examples": [
+       "7.359",
+       "1.708"
+      ],
+      "description": "E-value of the estimate (how strong a hidden confounder would have to be to explain it away)."
+     },
+     {
+      "name": "evalue_ci",
+      "type": "DOUBLE",
+      "examples": [
+       "6.924",
+       "1"
+      ],
+      "description": "E-value of the interval end closest to zero (1 = the interval already includes zero)."
+     }
+    ]
+   },
+   {
+    "name": "causal_summary",
+    "rows": 1,
+    "description": "Sample sizes, balance before and after weighting, mediation through the review (built from artifacts/decisions_causal.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "customers_with_treatment",
+      "type": "BIGINT",
+      "examples": [
+       "49170"
+      ],
+      "description": "New customers with a known delivery outcome."
+     },
+     {
+      "name": "late",
+      "type": "BIGINT",
+      "examples": [
+       "2806"
+      ],
+      "description": "Of them, those whose first delivery was late."
+     },
+     {
+      "name": "late_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.05707"
+      ],
+      "description": "late / customers_with_treatment."
+     },
+     {
+      "name": "kept_after_trim",
+      "type": "BIGINT",
+      "examples": [
+       "48025"
+      ],
+      "description": "Customers kept after dropping those without comparable customers."
+     },
+     {
+      "name": "trimmed",
+      "type": "BIGINT",
+      "examples": [
+       "1145"
+      ],
+      "description": "Customers dropped."
+     },
+     {
+      "name": "trimmed_late",
+      "type": "BIGINT",
+      "examples": [
+       "14"
+      ],
+      "description": "Late customers dropped."
+     },
+     {
+      "name": "bootstrap",
+      "type": "BIGINT",
+      "examples": [
+       "200"
+      ],
+      "description": "Bootstrap rounds for the intervals."
+     },
+     {
+      "name": "max_abs_smd_before",
+      "type": "DOUBLE",
+      "examples": [
+       "0.4416"
+      ],
+      "description": "Largest standardized difference between late and on-time customers before weighting."
+     },
+     {
+      "name": "max_abs_smd_after",
+      "type": "DOUBLE",
+      "examples": [
+       "0.07801"
+      ],
+      "description": "The same after weighting (below 0.1 = balanced)."
+     },
+     {
+      "name": "mediated_indirect",
+      "type": "DOUBLE",
+      "examples": [
+       "-0.003321"
+      ],
+      "description": "Part of the effect on buying again that goes through the bad review (probability)."
+     },
+     {
+      "name": "mediated_indirect_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "-0.005372"
+      ],
+      "description": "Lower end of its 95% interval."
+     },
+     {
+      "name": "mediated_indirect_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "-0.001416"
+      ],
+      "description": "Upper end of its 95% interval."
+     },
+     {
+      "name": "mediated_total",
+      "type": "DOUBLE",
+      "examples": [
+       "-0.002268"
+      ],
+      "description": "Total effect on buying again in the mediation model (probability)."
+     },
+     {
+      "name": "return_risk_ratio",
+      "type": "DOUBLE",
+      "examples": [
+       "0.8282"
+      ],
+      "description": "Chance of buying again when late / when on time."
+     }
+    ]
+   },
+   {
+    "name": "clv_deciles",
+    "rows": 10,
+    "description": "12-month CLV by CLV decile (built from artifacts/clv_metrics.json)",
+    "caveat": "CLV is a model prediction, not a measurement.",
+    "columns": [
+     {
+      "name": "clv_decile",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Customers in tenths by expected 12-month revenue, 10 = highest."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "8849",
+       "8848"
+      ],
+      "description": "Customers in the decile."
+     },
+     {
+      "name": "clv_12m",
+      "type": "DOUBLE",
+      "examples": [
+       "9420",
+       "10977",
+       "12582"
+      ],
+      "description": "Expected revenue (R$) of the decile over the next 12 months."
+     },
+     {
+      "name": "avg_clv_12m",
+      "type": "DOUBLE",
+      "examples": [
+       "1.065",
+       "1.241",
+       "1.422"
+      ],
+      "description": "Expected 12-month revenue per customer (R$)."
+     },
+     {
+      "name": "avg_p_alive",
+      "type": "DOUBLE",
+      "examples": [
+       "0.989",
+       "0.9958",
+       "0.9948"
+      ],
+      "description": "Average probability the customer is still active (0 to 1)."
+     },
+     {
+      "name": "share_of_clv",
+      "type": "DOUBLE",
+      "examples": [
+       "0.04563",
+       "0.05317",
+       "0.06094"
+      ],
+      "description": "Share of all customers' expected 12-month revenue (0 to 1)."
+     }
+    ]
+   },
+   {
+    "name": "clv_segments",
+    "rows": 8,
+    "description": "12-month CLV by RFM segment (built from artifacts/clv_metrics.json)",
+    "caveat": "CLV is a model prediction, not a measurement.",
+    "columns": [
+     {
+      "name": "segment",
+      "type": "VARCHAR",
+      "examples": [
+       "Champions",
+       "Loyal",
+       "Can't lose"
+      ],
+      "description": "RFM segment."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "809",
+       "539",
+       "424"
+      ],
+      "description": "Customers in the segment."
+     },
+     {
+      "name": "clv_12m",
+      "type": "DOUBLE",
+      "examples": [
+       "16207",
+       "3360",
+       "1615"
+      ],
+      "description": "Expected revenue (R$) of the segment over the next 12 months."
+     },
+     {
+      "name": "avg_clv_12m",
+      "type": "DOUBLE",
+      "examples": [
+       "20.03",
+       "6.233",
+       "3.808"
+      ],
+      "description": "Expected 12-month revenue per customer (R$)."
+     },
+     {
+      "name": "avg_p_alive",
+      "type": "DOUBLE",
+      "examples": [
+       "0.1175",
+       "0.07183",
+       "0.03799"
+      ],
+      "description": "Average probability the customer is still active (0 to 1)."
+     },
+     {
+      "name": "historical_spend",
+      "type": "DOUBLE",
+      "examples": [
+       "302841",
+       "134725",
+       "155423"
+      ],
+      "description": "What the segment has spent so far (R$)."
+     },
+     {
+      "name": "share_of_clv",
+      "type": "DOUBLE",
+      "examples": [
+       "0.0785",
+       "0.01627",
+       "0.00782"
+      ],
+      "description": "Share of all customers' expected 12-month revenue (0 to 1)."
+     }
+    ]
+   },
+   {
+    "name": "clv_summary",
+    "rows": 1,
+    "description": "Total 12-month CLV, holdout check, share held by the top 10% (built from artifacts/clv_metrics.json)",
+    "caveat": "CLV is a model prediction, not a measurement.",
+    "columns": [
+     {
+      "name": "total_clv_12m",
+      "type": "DOUBLE",
+      "examples": [
+       "206460"
+      ],
+      "description": "Expected revenue (R$) from all existing customers over the next 12 months (BG/NBD + Gamma-Gamma model)."
+     },
+     {
+      "name": "historical_spend",
+      "type": "DOUBLE",
+      "examples": [
+       "14684963"
+      ],
+      "description": "What these customers have spent so far (R$)."
+     },
+     {
+      "name": "clv_vs_historical_spend",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01406"
+      ],
+      "description": "total_clv_12m / historical_spend."
+     },
+     {
+      "name": "top10_share",
+      "type": "DOUBLE",
+      "examples": [
+       "0.2541"
+      ],
+      "description": "Share of total_clv_12m held by the 10% of customers with the highest CLV (0 to 1)."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "88484"
+      ],
+      "description": "Customers scored."
+     },
+     {
+      "name": "repeat_customers",
+      "type": "BIGINT",
+      "examples": [
+       "1879"
+      ],
+      "description": "Customers with 2 or more purchase days."
+     },
+     {
+      "name": "holdout_actual",
+      "type": "BIGINT",
+      "examples": [
+       "635"
+      ],
+      "description": "Repeat purchases actually made in the holdout period (model check)."
+     },
+     {
+      "name": "holdout_bgnbd",
+      "type": "DOUBLE",
+      "examples": [
+       "608.2"
+      ],
+      "description": "Repeat purchases the model predicted for the holdout period."
+     },
+     {
+      "name": "holdout_naive",
+      "type": "DOUBLE",
+      "examples": [
+       "1325"
+      ],
+      "description": "Repeat purchases a naive average predicted for the holdout period."
+     },
+     {
+      "name": "monthly_discount_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01"
+      ],
+      "description": "Monthly discount rate used for future revenue."
+     }
+    ]
+   },
+   {
+    "name": "cohort_retention",
+    "rows": 190,
+    "description": "Share of each monthly cohort buying again, by month since the first purchase. Only fully observed cells: the dashboard leaves the others blank (built from marts.mart_cohort_retention)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "cohort_month",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-01-01",
+       "2017-02-01",
+       "2017-03-01"
+      ],
+      "description": "Month of the customers' first purchase (TIMESTAMP, first day of the month)."
+     },
+     {
+      "name": "months_since_first",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "1",
+       "2"
+      ],
+      "description": "0 = the month of the first purchase."
+     },
+     {
+      "name": "calendar_month",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-01-01",
+       "2017-02-01",
+       "2017-03-01"
+      ],
+      "description": "cohort_month + months_since_first (TIMESTAMP)."
+     },
+     {
+      "name": "cohort_size",
+      "type": "BIGINT",
+      "examples": [
+       "752",
+       "1690",
+       "2571"
+      ],
+      "description": "Customers whose first purchase is in cohort_month."
+     },
+     {
+      "name": "active_customers",
+      "type": "BIGINT",
+      "examples": [
+       "2",
+       "3",
+       "1"
+      ],
+      "description": "Customers of the cohort with a purchase in this month, after their first purchase day."
+     },
+     {
+      "name": "retention_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.00266",
+       "0.003989",
+       "0.00133"
+      ],
+      "description": "active_customers / cohort_size."
+     },
+     {
+      "name": "cumulative_repeat_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.00266",
+       "0.006649",
+       "0.009309"
+      ],
+      "description": "Share of the cohort that made a second purchase by the end of this month."
+     },
+     {
+      "name": "revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "136924",
+       "170.8",
+       "114.7"
+      ],
+      "description": "Revenue of the cohort's purchases in this month, the first purchase included."
+     },
+     {
+      "name": "cumulative_revenue_per_customer",
+      "type": "DOUBLE",
+      "examples": [
+       "182.1",
+       "182.3",
+       "182.5"
+      ],
+      "description": "Revenue of the cohort up to this month, divided by cohort_size."
+     }
+    ]
+   },
+   {
+    "name": "data_quality_summary",
+    "rows": 2,
+    "description": "Number of tests per status (built from dbt/target/run_results.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "status",
+      "type": "VARCHAR",
+      "examples": [
+       "pass",
+       "warn"
+      ],
+      "description": "'pass', 'warn', 'fail' or 'error'."
+     },
+     {
+      "name": "tests",
+      "type": "BIGINT",
+      "examples": [
+       "192",
+       "6"
+      ],
+      "description": "Number of tests with this status."
+     }
+    ]
+   },
+   {
+    "name": "data_quality_tests",
+    "rows": 198,
+    "description": "Every dbt test of the last build: model, status, failing rows, severity (built from dbt/target/run_results.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "model",
+      "type": "VARCHAR",
+      "examples": [
+       "dim_customers",
+       "dim_products",
+       "dim_sellers"
+      ],
+      "description": "The dbt model the test checks."
+     },
+     {
+      "name": "kind",
+      "type": "VARCHAR",
+      "examples": [
+       "known_issue",
+       "non_negative",
+       "not_null"
+      ],
+      "description": "Kind of test (not_null, unique, known_issue, ...)."
+     },
+     {
+      "name": "status",
+      "type": "VARCHAR",
+      "examples": [
+       "warn",
+       "pass"
+      ],
+      "description": "'pass', 'warn', 'fail' or 'error'."
+     },
+     {
+      "name": "failing_rows",
+      "type": "BIGINT",
+      "examples": [
+       "269",
+       "610",
+       "13"
+      ],
+      "description": "Rows that fail the test."
+     },
+     {
+      "name": "severity",
+      "type": "VARCHAR",
+      "examples": [
+       "warn, error above 0.5% of rows",
+       "warn, error above 3% of rows",
+       "warn, error above 0.2% of rows"
+      ],
+      "description": "When the test warns and when it fails."
+     },
+     {
+      "name": "description",
+      "type": "VARCHAR",
+      "examples": [
+       "Customers whose zip prefix has no usable point in the geoloc",
+       "Products without a category in the source, shown as 'unknown",
+       "Products that keep their Portuguese category because it has "
+      ],
+      "description": "What the test checks."
+     }
+    ]
+   },
+   {
+    "name": "experiment_designs",
+    "rows": 3,
+    "description": "Coupon designs: break-even uplift, chance the coupon pays, value of a test, `worth_testing` (built from artifacts/decisions_experiments.json)",
+    "caveat": "Costs and the belief about the coupon's effect are assumptions.",
+    "columns": [
+     {
+      "name": "design",
+      "type": "VARCHAR",
+      "examples": [
+       "Phase 5b coupon",
+       "Same coupon by e-mail",
+       "5% coupon by e-mail"
+      ],
+      "description": "Coupon design."
+     },
+     {
+      "name": "break_even_uplift",
+      "type": "DOUBLE",
+      "examples": [
+       "1.771",
+       "0.7771",
+       "0.3328"
+      ],
+      "description": "Uplift needed to pay for itself (1.0 = +100%)."
+     },
+     {
+      "name": "p_coupon_pays",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0587",
+       "0.4547"
+      ],
+      "description": "Chance the coupon pays, under the belief about its effect (0 to 1)."
+     },
+     {
+      "name": "blind_launch_expected_profit",
+      "type": "DOUBLE",
+      "examples": [
+       "-46222",
+       "-14416",
+       "-267.6"
+      ],
+      "description": "Expected profit per year (R$) of launching without a test."
+     },
+     {
+      "name": "blind_launch_expected_loss",
+      "type": "DOUBLE",
+      "examples": [
+       "46222",
+       "14653",
+       "4752"
+      ],
+      "description": "Expected loss per year (R$) of the wrong launch decision."
+     },
+     {
+      "name": "test_cost",
+      "type": "DOUBLE",
+      "examples": [
+       "6460",
+       "2048",
+       "664.2"
+      ],
+      "description": "Cost of running the test (R$)."
+     },
+     {
+      "name": "evpi",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "237.5",
+       "4485"
+      ],
+      "description": "The most a test could be worth (R$), expected value of perfect information."
+     },
+     {
+      "name": "customers_per_year",
+      "type": "BIGINT",
+      "examples": [
+       "70681"
+      ],
+      "description": "New customers per year."
+     },
+     {
+      "name": "worth_testing",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "True when evpi > test_cost."
+     }
+    ]
+   },
+   {
+    "name": "experiment_sizes",
+    "rows": 2,
+    "description": "Sample size and duration per uplift to detect (built from artifacts/decisions_experiments.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "relative_uplift",
+      "type": "DOUBLE",
+      "examples": [
+       "0.3",
+       "1"
+      ],
+      "description": "Uplift to detect (0.3 = +30%)."
+     },
+     {
+      "name": "n_per_arm",
+      "type": "BIGINT",
+      "examples": [
+       "9879",
+       "1124"
+      ],
+      "description": "Customers needed in each group (coupon / no coupon)."
+     },
+     {
+      "name": "enrollment_months",
+      "type": "DOUBLE",
+      "examples": [
+       "3.079",
+       "0.3503"
+      ],
+      "description": "Months to enrol them."
+     },
+     {
+      "name": "follow_up_months",
+      "type": "DOUBLE",
+      "examples": [
+       "5.921"
+      ],
+      "description": "Months to wait for the outcome (180 days)."
+     },
+     {
+      "name": "total_months",
+      "type": "DOUBLE",
+      "examples": [
+       "9",
+       "6.271"
+      ],
+      "description": "Months until the answer."
+     }
+    ]
+   },
+   {
+    "name": "experiment_summary",
+    "rows": 1,
+    "description": "Inputs of the experiment design: base rate, volume, alpha, power (built from artifacts/decisions_experiments.json)",
+    "caveat": "The coupon test result is simulated, not real.",
+    "columns": [
+     {
+      "name": "base_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01976"
+      ],
+      "description": "180-day return rate of new customers, the control rate of a coupon test (0 to 1)."
+     },
+     {
+      "name": "second_purchase_value",
+      "type": "DOUBLE",
+      "examples": [
+       "152.7"
+      ],
+      "description": "Average value of a second purchase (R$)."
+     },
+     {
+      "name": "new_customers_per_month",
+      "type": "DOUBLE",
+      "examples": [
+       "6418"
+      ],
+      "description": "New customers per month available for a test."
+     },
+     {
+      "name": "alpha",
+      "type": "DOUBLE",
+      "examples": [
+       "0.05"
+      ],
+      "description": "False-positive risk of the planned test."
+     },
+     {
+      "name": "power",
+      "type": "DOUBLE",
+      "examples": [
+       "0.8"
+      ],
+      "description": "Chance the planned test detects a real effect."
+     },
+     {
+      "name": "peeking_naive",
+      "type": "DOUBLE",
+      "examples": [
+       "0.2047"
+      ],
+      "description": "False-positive rate when checking every week and stopping at the first significant result."
+     },
+     {
+      "name": "peeking_fixed_horizon",
+      "type": "DOUBLE",
+      "examples": [
+       "0.051"
+      ],
+      "description": "False-positive rate when looking once at the end."
+     },
+     {
+      "name": "peeking_alpha_spending",
+      "type": "DOUBLE",
+      "examples": [
+       "0.024"
+      ],
+      "description": "False-positive rate with stricter weekly checks (alpha spending)."
+     },
+     {
+      "name": "peeking_weeks",
+      "type": "BIGINT",
+      "examples": [
+       "12"
+      ],
+      "description": "Weeks of checks in the peeking simulation."
+     },
+     {
+      "name": "simulated_true_uplift",
+      "type": "DOUBLE",
+      "examples": [
+       "0.3"
+      ],
+      "description": "True uplift of the SIMULATED coupon test (an assumption)."
+     },
+     {
+      "name": "simulated_rel_uplift",
+      "type": "DOUBLE",
+      "examples": [
+       "0.4833"
+      ],
+      "description": "Uplift the simulated test measured."
+     },
+     {
+      "name": "simulated_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "0.2304"
+      ],
+      "description": "Lower end of its 95% interval."
+     },
+     {
+      "name": "simulated_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0.7883"
+      ],
+      "description": "Upper end of its 95% interval."
+     },
+     {
+      "name": "simulated_launch",
+      "type": "BOOLEAN",
+      "examples": [
+       "False"
+      ],
+      "description": "Whether the simulated test's decision was to launch."
+     },
+     {
+      "name": "break_even_uplift",
+      "type": "DOUBLE",
+      "examples": [
+       "1.771"
+      ],
+      "description": "Uplift the current coupon needs to pay for itself (1.0 = +100%)."
+     }
+    ]
+   },
+   {
+    "name": "km_curves",
+    "rows": 7686,
+    "description": "Chance of a second purchase by day 0-365 (Kaplan-Meier), overall and by review, delivery, state, payment and freight share, with 95% bands (built from marts.fct_orders (first and second purchases))",
+    "caveat": "Differences between groups are associations, not causes.",
+    "columns": [
+     {
+      "name": "day",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "1",
+       "2"
+      ],
+      "description": "Days since the first purchase, 0 to 365."
+     },
+     {
+      "name": "repeat_probability",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0004747",
+       "0.0009056"
+      ],
+      "description": "Share of the group's customers who made a second purchase by this day (Kaplan-Meier, 0 to 1)."
+     },
+     {
+      "name": "ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0003508",
+       "0.0007275"
+      ],
+      "description": "Lower end of the 95% interval."
+     },
+     {
+      "name": "ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0006422",
+       "0.001127"
+      ],
+      "description": "Upper end of the 95% interval."
+     },
+     {
+      "name": "factor",
+      "type": "VARCHAR",
+      "examples": [
+       "overall",
+       "review",
+       "delivery"
+      ],
+      "description": "Grouping: 'overall' (one curve, group 'all customers'), 'review', 'delivery', 'state', 'payment_type', 'freight_share'."
+     },
+     {
+      "name": "group",
+      "type": "VARCHAR",
+      "examples": [
+       "all customers",
+       "1-2",
+       "3"
+      ],
+      "description": "The group within the factor, e.g. '1-2' (review), 'late' (delivery), 'SP' (state), 'voucher' (payment_type)."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "88484",
+       "12447",
+       "7345"
+      ],
+      "description": "New customers in the group."
+     }
+    ]
+   },
+   {
+    "name": "km_factors",
+    "rows": 5,
+    "description": "Per factor: best and worst group, gap in points, log-rank p-value (built from marts.fct_orders (first and second purchases))",
+    "caveat": "Differences between groups are associations, not causes.",
+    "columns": [
+     {
+      "name": "factor",
+      "type": "VARCHAR",
+      "examples": [
+       "state",
+       "review",
+       "payment_type"
+      ],
+      "description": "'review', 'delivery', 'state', 'payment_type' or 'freight_share'."
+     },
+     {
+      "name": "label",
+      "type": "VARCHAR",
+      "examples": [
+       "Customer state at the first purchase",
+       "Review score of the first purchase",
+       "Payment type of the first purchase"
+      ],
+      "description": "The factor in words."
+     },
+     {
+      "name": "p_value",
+      "type": "DOUBLE",
+      "examples": [
+       "0.004683",
+       "0.0004216",
+       "0.1648"
+      ],
+      "description": "Log-rank test p-value of a difference between the groups' curves."
+     },
+     {
+      "name": "best_group",
+      "type": "VARCHAR",
+      "examples": [
+       "SP",
+       "4-5",
+       "voucher"
+      ],
+      "description": "Group with the highest 180-day repeat rate."
+     },
+     {
+      "name": "best_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.02168",
+       "0.02036",
+       "0.02475"
+      ],
+      "description": "Its km_repeat_180d (0 to 1)."
+     },
+     {
+      "name": "worst_group",
+      "type": "VARCHAR",
+      "examples": [
+       "PR",
+       "1-2",
+       "credit_card"
+      ],
+      "description": "Group with the lowest 180-day repeat rate."
+     },
+     {
+      "name": "worst_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01619",
+       "0.01596",
+       "0.01921"
+      ],
+      "description": "Its km_repeat_180d (0 to 1)."
+     },
+     {
+      "name": "gap_points",
+      "type": "DOUBLE",
+      "examples": [
+       "0.5497",
+       "0.4404",
+       "0.5541"
+      ],
+      "description": "best_rate - worst_rate, in percentage points."
+     },
+     {
+      "name": "ratio",
+      "type": "DOUBLE",
+      "examples": [
+       "1.34",
+       "1.276",
+       "1.288"
+      ],
+      "description": "best_rate / worst_rate."
+     },
+     {
+      "name": "significant",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "True when the difference is statistically significant (after correction for testing 5 factors)."
+     }
+    ]
+   },
+   {
+    "name": "km_groups",
+    "rows": 20,
+    "description": "Per group: customers, 180-day repeat rate (Kaplan-Meier and Wilson intervals), `too_small` flag (built from marts.fct_orders (first and second purchases))",
+    "caveat": "Differences between groups are associations, not causes.",
+    "columns": [
+     {
+      "name": "factor",
+      "type": "VARCHAR",
+      "examples": [
+       "delivery",
+       "review",
+       "freight_share"
+      ],
+      "description": "'review', 'delivery', 'state', 'payment_type' or 'freight_share' (of the first purchase)."
+     },
+     {
+      "name": "group",
+      "type": "VARCHAR",
+      "examples": [
+       "late",
+       "not delivered or no usable dates",
+       "on time"
+      ],
+      "description": "The group: review '1-2', '3', '4-5', 'no review'; delivery 'on time', 'late', 'not delivered or no usable dates'; state 'SP', 'RJ', 'MG', 'RS', 'PR', 'other'; payment_type 'credit_card', 'boleto', 'voucher', 'debit_card'; freight_share 'low (<14%)', 'middle (14%-24%)', 'high (>24%)'."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "5996",
+       "1575",
+       "80913"
+      ],
+      "description": "New customers in the group."
+     },
+     {
+      "name": "km_repeat_180d",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01528",
+       "0.01706",
+       "0.01997"
+      ],
+      "description": "Share with a second purchase within 180 days (Kaplan-Meier, 0 to 1). Use this for the group's repeat rate."
+     },
+     {
+      "name": "km_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01223",
+       "0.01155",
+       "0.01893"
+      ],
+      "description": "Lower end of the 95% interval of km_repeat_180d."
+     },
+     {
+      "name": "km_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01908",
+       "0.02517",
+       "0.02106"
+      ],
+      "description": "Upper end of the 95% interval of km_repeat_180d."
+     },
+     {
+      "name": "watched_180d",
+      "type": "BIGINT",
+      "examples": [
+       "2822",
+       "1023",
+       "46549"
+      ],
+      "description": "Customers whose first purchase is at least 180 days before the end of the window."
+     },
+     {
+      "name": "returned_180d",
+      "type": "BIGINT",
+      "examples": [
+       "46",
+       "17",
+       "948"
+      ],
+      "description": "Of watched_180d, those who came back within 180 days."
+     },
+     {
+      "name": "rate_180d",
+      "type": "DOUBLE",
+      "examples": [
+       "0.0163",
+       "0.01662",
+       "0.02037"
+      ],
+      "description": "returned_180d / watched_180d (simple rate on fully watched customers)."
+     },
+     {
+      "name": "wilson_low",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01224",
+       "0.0104",
+       "0.01912"
+      ],
+      "description": "Lower end of the 95% Wilson interval of rate_180d."
+     },
+     {
+      "name": "wilson_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0.02167",
+       "0.02645",
+       "0.02169"
+      ],
+      "description": "Upper end of the 95% Wilson interval of rate_180d."
+     },
+     {
+      "name": "too_small",
+      "type": "BOOLEAN",
+      "examples": [
+       "False"
+      ],
+      "description": "True when the group has too few customers to trust its numbers."
+     }
+    ]
+   },
+   {
+    "name": "kpis",
+    "rows": 1,
+    "description": "One row: revenue, orders, customers, late-delivery rate, average review, 180-day return rate (Kaplan-Meier, with 95% interval), window (built from marts.fct_orders)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "14686733"
+      ],
+      "description": "Total revenue (R$) of revenue orders in the analysis window."
+     },
+     {
+      "name": "orders",
+      "type": "BIGINT",
+      "examples": [
+       "91484"
+      ],
+      "description": "Revenue orders in the analysis window."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "88494"
+      ],
+      "description": "People (customer_unique_id) with a revenue order in the analysis window."
+     },
+     {
+      "name": "late_delivery_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.06831"
+      ],
+      "description": "Share of the window's revenue orders delivered late (0 to 1), among those with usable dates."
+     },
+     {
+      "name": "avg_review_score",
+      "type": "DOUBLE",
+      "examples": [
+       "4.105"
+      ],
+      "description": "Average review score (1 to 5) of the window's revenue orders with a review."
+     },
+     {
+      "name": "return_rate_180d",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01956"
+      ],
+      "description": "Share of new customers with a second purchase within 180 days (Kaplan-Meier, 0 to 1). THE repeat/return rate."
+     },
+     {
+      "name": "return_rate_180d_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01858"
+      ],
+      "description": "Lower end of the 95% interval of return_rate_180d."
+     },
+     {
+      "name": "return_rate_180d_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0.0206"
+      ],
+      "description": "Upper end of the 95% interval of return_rate_180d."
+     },
+     {
+      "name": "new_customers",
+      "type": "BIGINT",
+      "examples": [
+       "88484"
+      ],
+      "description": "People whose first purchase is in the analysis window."
+     },
+     {
+      "name": "window_start",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-01-01"
+      ],
+      "description": "First day of the analysis window."
+     },
+     {
+      "name": "window_end",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2018-07-31"
+      ],
+      "description": "Last day of the analysis window."
+     }
+    ]
+   },
+   {
+    "name": "lever_baseline",
+    "rows": 1,
+    "description": "12-month revenue baseline for the what-if, and the causal late-delivery effect (built from artifacts/decisions_levers.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "start",
+      "type": "VARCHAR",
+      "examples": [
+       "2017-08-01"
+      ],
+      "description": "First day of the 12-month baseline (text, YYYY-MM-DD)."
+     },
+     {
+      "name": "end",
+      "type": "VARCHAR",
+      "examples": [
+       "2018-07-31"
+      ],
+      "description": "Last day of the baseline (text)."
+     },
+     {
+      "name": "new_customers",
+      "type": "BIGINT",
+      "examples": [
+       "70681"
+      ],
+      "description": "New customers in the baseline year."
+     },
+     {
+      "name": "first_order_value",
+      "type": "DOUBLE",
+      "examples": [
+       "162.6"
+      ],
+      "description": "Average first purchase value (R$)."
+     },
+     {
+      "name": "first_order_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "11489616"
+      ],
+      "description": "Revenue of first purchases (R$)."
+     },
+     {
+      "name": "repeat_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "284029"
+      ],
+      "description": "Revenue of repeat purchases in the baseline year (R$)."
+     },
+     {
+      "name": "repeat_revenue_from_new",
+      "type": "DOUBLE",
+      "examples": [
+       "207550"
+      ],
+      "description": "Repeat revenue from customers new in the baseline year (R$)."
+     },
+     {
+      "name": "total_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "11773645"
+      ],
+      "description": "Revenue of the baseline year (R$)."
+     },
+     {
+      "name": "second_purchase_value",
+      "type": "DOUBLE",
+      "examples": [
+       "152.7"
+      ],
+      "description": "Average value of a second purchase (R$)."
+     },
+     {
+      "name": "late_rate_new",
+      "type": "DOUBLE",
+      "examples": [
+       "0.07703"
+      ],
+      "description": "Share of new customers whose first delivery was late."
+     },
+     {
+      "name": "return_rate_180d",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01976"
+      ],
+      "description": "180-day return rate used by the what-if model."
+     },
+     {
+      "name": "model_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "11773645"
+      ],
+      "description": "Revenue the what-if model reproduces (equals total_revenue)."
+     },
+     {
+      "name": "late_effect_att",
+      "type": "DOUBLE",
+      "examples": [
+       "-0.002867"
+      ],
+      "description": "Causal effect of a late delivery on buying again, on late customers (probability)."
+     },
+     {
+      "name": "late_effect_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "-0.0076"
+      ],
+      "description": "Lower end of its 95% interval."
+     },
+     {
+      "name": "late_effect_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0.001958"
+      ],
+      "description": "Upper end of its 95% interval."
+     }
+    ]
+   },
+   {
+    "name": "lever_sensitivity",
+    "rows": 12,
+    "description": "Each lever over a range of sizes (built from artifacts/decisions_levers.json)",
+    "caveat": "Lever sizes are assumptions; the revenue effects come from the data.",
+    "columns": [
+     {
+      "name": "lever",
+      "type": "VARCHAR",
+      "examples": [
+       "More new customers",
+       "Higher first-order value",
+       "Higher 180-day return rate"
+      ],
+      "description": "The lever in words."
+     },
+     {
+      "name": "size",
+      "type": "DOUBLE",
+      "examples": [
+       "0.05",
+       "0.1",
+       "0.2"
+      ],
+      "description": "Size of the change (0.1 = +10%)."
+     },
+     {
+      "name": "impact",
+      "type": "DOUBLE",
+      "examples": [
+       "584858",
+       "1169717",
+       "2339433"
+      ],
+      "description": "Extra revenue (R$) over 12 months."
+     },
+     {
+      "name": "impact_effect_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "631.9",
+       "1896",
+       "3160"
+      ],
+      "description": "Extra revenue at one end of the causal effect's interval (late-delivery lever only)."
+     },
+     {
+      "name": "impact_effect_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "-162.8",
+       "-488.5",
+       "-814.2"
+      ],
+      "description": "Extra revenue at the other end."
+     }
+    ]
+   },
+   {
+    "name": "lever_tornado",
+    "rows": 4,
+    "description": "Each lever at a low, plausible and high size, in R$ (built from artifacts/decisions_levers.json)",
+    "caveat": "Lever sizes are assumptions; the revenue effects come from the data.",
+    "columns": [
+     {
+      "name": "lever",
+      "type": "VARCHAR",
+      "examples": [
+       "new_customers_pct",
+       "first_order_value_pct",
+       "return_rate_points"
+      ],
+      "description": "Lever code: 'new_customers_pct', 'first_order_value_pct', 'return_rate_points', 'late_deliveries_reduction_pct'."
+     },
+     {
+      "name": "label",
+      "type": "VARCHAR",
+      "examples": [
+       "More new customers",
+       "Higher first-order value",
+       "Higher 180-day return rate"
+      ],
+      "description": "The lever in words; use it to name a lever in an answer."
+     },
+     {
+      "name": "size_low",
+      "type": "DOUBLE",
+      "examples": [
+       "0.05",
+       "0.02",
+       "0.0025"
+      ],
+      "description": "Cautious size of the change (0.05 = +5%; for return_rate_points 0.005 = +0.5 points)."
+     },
+     {
+      "name": "size_plausible",
+      "type": "DOUBLE",
+      "examples": [
+       "0.1",
+       "0.05",
+       "0.005"
+      ],
+      "description": "Plausible size."
+     },
+     {
+      "name": "size_high",
+      "type": "DOUBLE",
+      "examples": [
+       "0.2",
+       "0.1",
+       "0.01"
+      ],
+      "description": "Ambitious size."
+     },
+     {
+      "name": "low",
+      "type": "DOUBLE",
+      "examples": [
+       "584858",
+       "229792",
+       "26987"
+      ],
+      "description": "Extra revenue (R$) over 12 months at size_low."
+     },
+     {
+      "name": "plausible",
+      "type": "DOUBLE",
+      "examples": [
+       "1169717",
+       "574481",
+       "53974"
+      ],
+      "description": "Extra revenue (R$) over 12 months at size_plausible."
+     },
+     {
+      "name": "high",
+      "type": "DOUBLE",
+      "examples": [
+       "2339433",
+       "1148962",
+       "107949"
+      ],
+      "description": "Extra revenue (R$) over 12 months at size_high."
+     },
+     {
+      "name": "plausible_share_of_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "0.09935",
+       "0.04879",
+       "0.004584"
+      ],
+      "description": "plausible / baseline revenue."
+     }
+    ]
+   },
+   {
+    "name": "monthly_metrics",
+    "rows": 36,
+    "description": "Orders, revenue, new and returning customers per month (built from marts.metrics_monthly)",
+    "caveat": "Months outside the analysis window (2016, Aug 2018 onwards) are incomplete.",
+    "columns": [
+     {
+      "name": "month_start",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2016-01-01",
+       "2016-02-01",
+       "2016-03-01"
+      ],
+      "description": "First day of the month (TIMESTAMP)."
+     },
+     {
+      "name": "year_month",
+      "type": "VARCHAR",
+      "examples": [
+       "2016-01",
+       "2016-02",
+       "2016-03"
+      ],
+      "description": "The month as text, 'YYYY-MM'."
+     },
+     {
+      "name": "is_in_analysis_window",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "True for the months of the analysis window. Filter on it for totals; other months are incomplete."
+     },
+     {
+      "name": "orders",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "2",
+       "290"
+      ],
+      "description": "Revenue orders."
+     },
+     {
+      "name": "revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "279.7",
+       "51355"
+      ],
+      "description": "Sum of order_value (item prices + freight) of revenue orders."
+     },
+     {
+      "name": "active_customers",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "2",
+       "287"
+      ],
+      "description": "People with at least one revenue order in the month."
+     },
+     {
+      "name": "new_customers",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "2",
+       "287"
+      ],
+      "description": "People whose first purchase is in the month."
+     },
+     {
+      "name": "returning_customers",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "1",
+       "3"
+      ],
+      "description": "People with a purchase in the month that is not their first. Someone whose first and second purchases are in the same month is both new and returning, so new + returning can be above active_customers."
+     },
+     {
+      "name": "avg_order_value",
+      "type": "DOUBLE",
+      "examples": [
+       "139.8",
+       "177.1",
+       "19.62"
+      ],
+      "description": "revenue / orders."
+     },
+     {
+      "name": "repeat_purchase_share",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0035",
+       "0.004"
+      ],
+      "description": "Share of purchases (person + day) that are not the person's first (0 to 1). Use this one for retention; repeat_order_share also counts split checkouts."
+     },
+     {
+      "name": "late_delivery_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "1",
+       "0.0075",
+       "0"
+      ],
+      "description": "Late orders / delivered orders without a date issue, among revenue orders (0 to 1). By purchase month, not delivery month."
+     },
+     {
+      "name": "avg_days_to_deliver",
+      "type": "DOUBLE",
+      "examples": [
+       "54.81",
+       "19.6",
+       "4.69"
+      ],
+      "description": "Average days from purchase to delivery, by purchase month."
+     },
+     {
+      "name": "avg_review_score",
+      "type": "DOUBLE",
+      "examples": [
+       "1",
+       "3.82",
+       "5"
+      ],
+      "description": "Average review score of the revenue orders that have a review."
+     },
+     {
+      "name": "all_orders",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "4",
+       "324"
+      ],
+      "description": "Orders of every status."
+     },
+     {
+      "name": "canceled_orders",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "2",
+       "24"
+      ],
+      "description": "Orders with status 'canceled' ('unavailable' is not included)."
+     },
+     {
+      "name": "cancel_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.5",
+       "0.0741",
+       "0"
+      ],
+      "description": "canceled_orders / all_orders (0 to 1)."
+     }
+    ]
+   },
+   {
+    "name": "peeking",
+    "rows": 12,
+    "description": "False-positive rate when results are checked N times (simulation) (built from artifacts/decisions_experiments.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "looks",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Number of weekly looks at the results so far."
+     },
+     {
+      "name": "false_positive_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.048",
+       "0.08",
+       "0.1032"
+      ],
+      "description": "Share of simulated no-effect tests wrongly declared a winner (0 to 1)."
+     }
+    ]
+   },
+   {
+    "name": "propensity_gains",
+    "rows": 202,
+    "description": "Share of returners found vs share of customers contacted, per model (built from artifacts/propensity_metrics.json)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "model",
+      "type": "VARCHAR",
+      "examples": [
+       "lightgbm",
+       "logistic"
+      ],
+      "description": "'lightgbm' or 'logistic'."
+     },
+     {
+      "name": "share",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.01",
+       "0.02"
+      ],
+      "description": "Share of customers contacted, highest scores first (0 to 1)."
+     },
+     {
+      "name": "returners_found",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.01157",
+       "0.02315"
+      ],
+      "description": "Share of all returners among them (0 to 1)."
+     }
+    ]
+   },
+   {
+    "name": "propensity_summary",
+    "rows": 1,
+    "description": "Return-propensity model quality (PR-AUC, lift in the top 10%, ...) (built from artifacts/propensity_metrics.json)",
+    "caveat": "The return model is weak; it barely beats random.",
+    "columns": [
+     {
+      "name": "base_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01786"
+      ],
+      "description": "Share of test customers who came back within 180 days (0 to 1)."
+     },
+     {
+      "name": "pr_auc",
+      "type": "DOUBLE",
+      "examples": [
+       "0.0212"
+      ],
+      "description": "Precision-recall AUC of the LightGBM return model."
+     },
+     {
+      "name": "pr_auc_over_base",
+      "type": "DOUBLE",
+      "examples": [
+       "1.187"
+      ],
+      "description": "pr_auc / base_rate (1 = no better than random)."
+     },
+     {
+      "name": "roc_auc",
+      "type": "DOUBLE",
+      "examples": [
+       "0.5546"
+      ],
+      "description": "ROC AUC of the model (0.5 = random)."
+     },
+     {
+      "name": "top10_lift",
+      "type": "DOUBLE",
+      "examples": [
+       "1.32"
+      ],
+      "description": "How many times more returners the top 10% of scores hold than 10% picked at random."
+     },
+     {
+      "name": "top10_capture",
+      "type": "DOUBLE",
+      "examples": [
+       "0.1319"
+      ],
+      "description": "Share of all returners found in the top 10% of scores (0 to 1)."
+     },
+     {
+      "name": "top10_lift_ci_low",
+      "type": "DOUBLE",
+      "examples": [
+       "1.039"
+      ],
+      "description": "Lower end of the 95% interval of top10_lift."
+     },
+     {
+      "name": "top10_lift_ci_high",
+      "type": "DOUBLE",
+      "examples": [
+       "1.635"
+      ],
+      "description": "Upper end of the 95% interval of top10_lift."
+     },
+     {
+      "name": "test_customers",
+      "type": "BIGINT",
+      "examples": [
+       "24184"
+      ],
+      "description": "Customers in the test period."
+     },
+     {
+      "name": "shap_top3",
+      "type": "VARCHAR",
+      "examples": [
+       "main_category, customer_state, purchase_month"
+      ],
+      "description": "The three features that matter most to the model."
+     },
+     {
+      "name": "break_even_uplift_top10",
+      "type": "DOUBLE",
+      "examples": [
+       "1.625"
+      ],
+      "description": "Coupon uplift needed to break even when sending to the top 10% of scores (1.0 = +100%)."
+     },
+     {
+      "name": "break_even_uplift_random",
+      "type": "DOUBLE",
+      "examples": [
+       "1.932"
+      ],
+      "description": "The same when sending to 10% picked at random."
+     }
+    ]
+   },
+   {
+    "name": "rfm_grid",
+    "rows": 25,
+    "description": "Customers and revenue per recency score x spend score (5 x 5) (built from marts.mart_customer_rfm)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "r_score",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Recency score, 1 to 5 (5 = bought most recently)."
+     },
+     {
+      "name": "m_score",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Monetary score, 1 to 5 (5 = spent the most)."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "3731",
+       "3743",
+       "3515"
+      ],
+      "description": "Customers with this pair of scores."
+     },
+     {
+      "name": "revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "148068",
+       "266187",
+       "385191"
+      ],
+      "description": "Their revenue (R$) up to the end of the window."
+     }
+    ]
+   },
+   {
+    "name": "rfm_segments",
+    "rows": 8,
+    "description": "RFM segments: definition, suggested action, share of customers and revenue, averages (built from marts.mart_rfm_segments)",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "segment_order",
+      "type": "INTEGER",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Display order of the segments, 1 = Champions."
+     },
+     {
+      "name": "segment",
+      "type": "VARCHAR",
+      "examples": [
+       "Champions",
+       "Loyal",
+       "Can't lose"
+      ],
+      "description": "Segment name: 'Champions', 'Loyal', \"Can't lose\", 'At risk', 'Promising new', 'New low-value', 'Hibernating', 'Lost'."
+     },
+     {
+      "name": "definition",
+      "type": "VARCHAR",
+      "examples": [
+       "F 2+ with R 4-5 and M 4-5, or F 3+ with R 4-5",
+       "F 2+, R 3-5, not Champions",
+       "F 2+, R 1-2, M 4-5"
+      ],
+      "description": "The scores that put a customer in this segment (R, F tier, M)."
+     },
+     {
+      "name": "action",
+      "type": "VARCHAR",
+      "examples": [
+       "Early access to new categories and a referral reward; no dis",
+       "A thank-you note with picks from the categories they already",
+       "A personal win-back offer on their usual category, before th"
+      ],
+      "description": "One concrete action for this segment."
+     },
+     {
+      "name": "n_customers",
+      "type": "BIGINT",
+      "examples": [
+       "809",
+       "539",
+       "424"
+      ],
+      "description": "Customers in the segment."
+     },
+     {
+      "name": "pct_customers",
+      "type": "DOUBLE",
+      "examples": [
+       "0.009143",
+       "0.006091",
+       "0.004792"
+      ],
+      "description": "Share of all scored customers (0 to 1)."
+     },
+     {
+      "name": "revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "302841",
+       "134725",
+       "155423"
+      ],
+      "description": "Revenue of these customers up to the end of the window."
+     },
+     {
+      "name": "pct_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "0.02062",
+       "0.009174",
+       "0.01058"
+      ],
+      "description": "Share of all their revenue (0 to 1)."
+     },
+     {
+      "name": "avg_r_score",
+      "type": "DOUBLE",
+      "examples": [
+       "4.57",
+       "3.46",
+       "1.63"
+      ],
+      "description": "Average recency score (1 to 5, 5 = most recent)."
+     },
+     {
+      "name": "avg_frequency",
+      "type": "DOUBLE",
+      "examples": [
+       "2.166",
+       "2.054",
+       "2.075"
+      ],
+      "description": "Average number of purchase days."
+     },
+     {
+      "name": "avg_monetary",
+      "type": "DOUBLE",
+      "examples": [
+       "374.3",
+       "249.9",
+       "366.6"
+      ],
+      "description": "Average revenue per customer (R$)."
+     },
+     {
+      "name": "avg_recency_days",
+      "type": "DOUBLE",
+      "examples": [
+       "79.3",
+       "168.7",
+       "346.1"
+      ],
+      "description": "Average days since the last purchase, at as_of_date."
+     }
+    ]
+   },
+   {
+    "name": "targeting_curve",
+    "rows": 100,
+    "description": "Coupon targeting: returners and profit by share contacted, model vs random (built from artifacts/targeting_metrics.json)",
+    "caveat": "Costs and coupon effect are assumptions, not measurements.",
+    "columns": [
+     {
+      "name": "share",
+      "type": "DOUBLE",
+      "examples": [
+       "0.01",
+       "0.02",
+       "0.03"
+      ],
+      "description": "Share of new customers sent a coupon, highest model scores first (0 to 1)."
+     },
+     {
+      "name": "customers",
+      "type": "BIGINT",
+      "examples": [
+       "242",
+       "484",
+       "726"
+      ],
+      "description": "Number of customers sent a coupon."
+     },
+     {
+      "name": "returners_model",
+      "type": "DOUBLE",
+      "examples": [
+       "5",
+       "10",
+       "16"
+      ],
+      "description": "Expected returners among them when picked by the model."
+     },
+     {
+      "name": "returners_random",
+      "type": "DOUBLE",
+      "examples": [
+       "4.32",
+       "8.64",
+       "12.96"
+      ],
+      "description": "Expected returners when picked at random."
+     },
+     {
+      "name": "profit_model",
+      "type": "DOUBLE",
+      "examples": [
+       "-161.6",
+       "-323.1",
+       "-492.8"
+      ],
+      "description": "Expected profit (R$) of the campaign, picked by the model (under the Phase 5b cost assumptions)."
+     },
+     {
+      "name": "profit_random",
+      "type": "DOUBLE",
+      "examples": [
+       "-156",
+       "-312.1",
+       "-468.1"
+      ],
+      "description": "Expected profit (R$), picked at random."
+     },
+     {
+      "name": "break_even_uplift_model",
+      "type": "DOUBLE",
+      "examples": [
+       "1.76",
+       "1.692",
+       "1.759"
+      ],
+      "description": "Coupon uplift needed to break even, picked by the model (1.0 = +100%)."
+     },
+     {
+      "name": "break_even_uplift_random",
+      "type": "DOUBLE",
+      "examples": [
+       "1.933",
+       "1.931",
+       "1.932"
+      ],
+      "description": "The same, picked at random."
+     }
+    ]
+   }
+  ],
+  "local": [
+   {
+    "name": "marts.dim_customers",
+    "rows": 96096,
+    "description": "One row per person (customer_unique_id). The order figures use revenue orders only and the whole history, not only the analysis window.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "customer_unique_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key."
+     },
+     {
+      "name": "zip_code_prefix",
+      "type": "VARCHAR",
+      "examples": [
+       "11628",
+       "13040",
+       "13069"
+      ],
+      "description": "First 5 digits of the zip code of the latest order (any status), as text."
+     },
+     {
+      "name": "city",
+      "type": "VARCHAR",
+      "examples": [
+       "sao sebastiao",
+       "campinas",
+       "jundiai"
+      ],
+      "description": "City of the latest order, lower case without accents."
+     },
+     {
+      "name": "state",
+      "type": "VARCHAR",
+      "examples": [
+       "SP",
+       "ES",
+       "MG"
+      ],
+      "description": "Two-letter state code of the latest order."
+     },
+     {
+      "name": "lat",
+      "type": "DOUBLE",
+      "examples": [
+       "-23.79",
+       "-22.94",
+       "-22.85"
+      ],
+      "description": "Average latitude of the zip prefix. NULL when the zip has no known position."
+     },
+     {
+      "name": "lng",
+      "type": "DOUBLE",
+      "examples": [
+       "-45.56",
+       "-47.06",
+       "-47.14"
+      ],
+      "description": "Average longitude of the zip prefix. NULL when the zip has no known position."
+     },
+     {
+      "name": "n_orders",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "0",
+       "2"
+      ],
+      "description": "Number of revenue orders, 0 if none."
+     },
+     {
+      "name": "n_purchases",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "0",
+       "2"
+      ],
+      "description": "Number of different days with a revenue order, 0 if none. This is the retention count."
+     },
+     {
+      "name": "first_order_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-03-05T13:29:20",
+       "2018-06-18T13:34:26",
+       "2017-11-27T10:51:44"
+      ],
+      "description": "First revenue order. NULL if none."
+     },
+     {
+      "name": "last_order_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-03-05T13:29:20",
+       "2018-06-18T13:34:26",
+       "2017-11-27T10:51:44"
+      ],
+      "description": "Latest revenue order. NULL if none."
+     },
+     {
+      "name": "cohort_month",
+      "type": "DATE",
+      "examples": [
+       "2017-03-01",
+       "2018-06-01",
+       "2017-11-01"
+      ],
+      "description": "Month of the first revenue order. NULL if none."
+     },
+     {
+      "name": "lifetime_value",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "107.27",
+       "223.76",
+       "79.33"
+      ],
+      "description": "Sum of order_value to date, 0 if none. Past revenue, not a prediction."
+     },
+     {
+      "name": "avg_order_value",
+      "type": "DOUBLE",
+      "examples": [
+       "107.3",
+       "223.8",
+       "79.33"
+      ],
+      "description": "Average order_value. NULL if no revenue orders."
+     },
+     {
+      "name": "avg_review_score",
+      "type": "DOUBLE",
+      "examples": [
+       "4",
+       "5",
+       "3"
+      ],
+      "description": "Average review score of the revenue orders that have a review."
+     },
+     {
+      "name": "n_late_deliveries",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "1",
+       "2"
+      ],
+      "description": "Number of revenue orders delivered after the promised day."
+     },
+     {
+      "name": "is_repeat_customer",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "n_purchases is above 1, so the person came back on another day."
+     }
+    ]
+   },
+   {
+    "name": "marts.dim_date",
+    "rows": 1096,
+    "description": "One row per day, for every full year that has orders.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "date_day",
+      "type": "DATE",
+      "examples": [
+       "2016-01-01",
+       "2016-01-02",
+       "2016-01-03"
+      ],
+      "description": "Primary key."
+     },
+     {
+      "name": "year",
+      "type": "BIGINT",
+      "examples": [
+       "2016",
+       "2017",
+       "2018"
+      ],
+      "description": ""
+     },
+     {
+      "name": "quarter",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": ""
+     },
+     {
+      "name": "month",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": ""
+     },
+     {
+      "name": "year_month",
+      "type": "VARCHAR",
+      "examples": [
+       "2016-01",
+       "2016-02",
+       "2016-03"
+      ],
+      "description": "Month as text, for example 2017-03."
+     },
+     {
+      "name": "month_start",
+      "type": "DATE",
+      "examples": [
+       "2016-01-01",
+       "2016-02-01",
+       "2016-03-01"
+      ],
+      "description": "First day of the month."
+     },
+     {
+      "name": "week_start",
+      "type": "DATE",
+      "examples": [
+       "2015-12-28",
+       "2016-01-04",
+       "2016-01-11"
+      ],
+      "description": "Monday of the week."
+     },
+     {
+      "name": "day_of_week",
+      "type": "BIGINT",
+      "examples": [
+       "5",
+       "6",
+       "7"
+      ],
+      "description": "ISO number, 1 = Monday to 7 = Sunday."
+     },
+     {
+      "name": "day_name",
+      "type": "VARCHAR",
+      "examples": [
+       "Friday",
+       "Saturday",
+       "Sunday"
+      ],
+      "description": ""
+     },
+     {
+      "name": "is_weekend",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "Saturday or Sunday."
+     },
+     {
+      "name": "is_in_analysis_window",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "Between the analysis_start and analysis_end vars, both included."
+     }
+    ]
+   },
+   {
+    "name": "marts.dim_products",
+    "rows": 32951,
+    "description": "One row per product.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "product_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key."
+     },
+     {
+      "name": "category",
+      "type": "VARCHAR",
+      "examples": [
+       "cool_stuff",
+       "housewares",
+       "bed_bath_table"
+      ],
+      "description": "English category, else the Portuguese one, else 'unknown'."
+     },
+     {
+      "name": "category_name_pt",
+      "type": "VARCHAR",
+      "examples": [
+       "cool_stuff",
+       "utilidades_domesticas",
+       "cama_mesa_banho"
+      ],
+      "description": ""
+     },
+     {
+      "name": "has_translation",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "The category has an English name."
+     },
+     {
+      "name": "name_length",
+      "type": "INTEGER",
+      "examples": [
+       "18",
+       "48",
+       "44"
+      ],
+      "description": ""
+     },
+     {
+      "name": "description_length",
+      "type": "INTEGER",
+      "examples": [
+       "263",
+       "808",
+       "216"
+      ],
+      "description": ""
+     },
+     {
+      "name": "photos_qty",
+      "type": "INTEGER",
+      "examples": [
+       "1",
+       "2",
+       "4"
+      ],
+      "description": ""
+     },
+     {
+      "name": "weight_g",
+      "type": "INTEGER",
+      "examples": [
+       "355",
+       "2800",
+       "2200"
+      ],
+      "description": "Weight in grams. NULL when missing or 0 in the source."
+     },
+     {
+      "name": "length_cm",
+      "type": "INTEGER",
+      "examples": [
+       "22",
+       "30",
+       "37"
+      ],
+      "description": ""
+     },
+     {
+      "name": "height_cm",
+      "type": "INTEGER",
+      "examples": [
+       "16",
+       "30",
+       "10"
+      ],
+      "description": ""
+     },
+     {
+      "name": "width_cm",
+      "type": "INTEGER",
+      "examples": [
+       "12",
+       "30",
+       "32"
+      ],
+      "description": ""
+     },
+     {
+      "name": "volume_cm3",
+      "type": "INTEGER",
+      "examples": [
+       "4224",
+       "27000",
+       "11840"
+      ],
+      "description": "Length x height x width. NULL when one of them is missing."
+     }
+    ]
+   },
+   {
+    "name": "marts.dim_sellers",
+    "rows": 3095,
+    "description": "One row per seller.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "seller_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key."
+     },
+     {
+      "name": "zip_code_prefix",
+      "type": "VARCHAR",
+      "examples": [
+       "02372",
+       "02804",
+       "02976"
+      ],
+      "description": ""
+     },
+     {
+      "name": "city",
+      "type": "VARCHAR",
+      "examples": [
+       "sao paulo",
+       "guarulhos",
+       "mogi das cruzes"
+      ],
+      "description": ""
+     },
+     {
+      "name": "state",
+      "type": "VARCHAR",
+      "examples": [
+       "SP",
+       "RJ",
+       "CE"
+      ],
+      "description": ""
+     },
+     {
+      "name": "lat",
+      "type": "DOUBLE",
+      "examples": [
+       "-23.46",
+       "-23.48",
+       "-23.48"
+      ],
+      "description": "Average latitude of the zip prefix. NULL when the zip has no known position."
+     },
+     {
+      "name": "lng",
+      "type": "DOUBLE",
+      "examples": [
+       "-46.62",
+       "-46.7",
+       "-46.72"
+      ],
+      "description": "Average longitude of the zip prefix. NULL when the zip has no known position."
+     }
+    ]
+   },
+   {
+    "name": "marts.fct_order_items",
+    "rows": 112650,
+    "description": "One row per item, with the date, status and flags of its order.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "order_item_key",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key, order_id + '-' + order_item_id."
+     },
+     {
+      "name": "order_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Joins to fct_orders."
+     },
+     {
+      "name": "order_item_id",
+      "type": "INTEGER",
+      "examples": [],
+      "description": "Position of the item in the order, from 1."
+     },
+     {
+      "name": "product_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Joins to dim_products."
+     },
+     {
+      "name": "seller_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Joins to dim_sellers."
+     },
+     {
+      "name": "customer_unique_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": ""
+     },
+     {
+      "name": "purchase_date",
+      "type": "DATE",
+      "examples": [
+       "2017-11-21",
+       "2017-07-22",
+       "2018-07-12"
+      ],
+      "description": "Purchase day of the order. NULL would mean an item without an order."
+     },
+     {
+      "name": "purchase_month",
+      "type": "DATE",
+      "examples": [
+       "2017-11-01",
+       "2017-07-01",
+       "2018-07-01"
+      ],
+      "description": ""
+     },
+     {
+      "name": "order_status",
+      "type": "VARCHAR",
+      "examples": [
+       "delivered",
+       "invoiced",
+       "shipped"
+      ],
+      "description": ""
+     },
+     {
+      "name": "is_revenue_order",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "Copied from fct_orders. Filter on it before summing item_value as revenue."
+     },
+     {
+      "name": "is_in_analysis_window",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "Copied from fct_orders."
+     },
+     {
+      "name": "shipping_limit_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-12-04T20:58:30",
+       "2017-07-27T06:43:16",
+       "2018-07-18T20:35:21"
+      ],
+      "description": ""
+     },
+     {
+      "name": "price",
+      "type": "DECIMAL(12,2)",
+      "examples": [
+       "179.00",
+       "59.00",
+       "199.90"
+      ],
+      "description": "Item price, without freight."
+     },
+     {
+      "name": "freight_value",
+      "type": "DECIMAL(12,2)",
+      "examples": [
+       "20.13",
+       "15.16",
+       "34.57"
+      ],
+      "description": "Freight of this item."
+     },
+     {
+      "name": "item_value",
+      "type": "DECIMAL(13,2)",
+      "examples": [
+       "199.13",
+       "74.16",
+       "234.47"
+      ],
+      "description": "price + freight_value. Adds up to order_value."
+     }
+    ]
+   },
+   {
+    "name": "marts.fct_orders",
+    "rows": 99441,
+    "description": "One row per order, every status. Revenue is order_value (item prices + freight) of the orders where is_revenue_order is true. All money is in BRL.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "order_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key."
+     },
+     {
+      "name": "customer_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Olist's per-order customer key. Do not count customers with it."
+     },
+     {
+      "name": "customer_unique_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "The real person. Joins to dim_customers."
+     },
+     {
+      "name": "customer_state",
+      "type": "VARCHAR",
+      "examples": [
+       "SP",
+       "RS",
+       "BA"
+      ],
+      "description": "State of the delivery address of this order (two letters)."
+     },
+     {
+      "name": "order_status",
+      "type": "VARCHAR",
+      "examples": [
+       "delivered",
+       "invoiced",
+       "canceled"
+      ],
+      "description": "Status in the source (delivered, shipped, canceled, unavailable, ...)."
+     },
+     {
+      "name": "is_revenue_order",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "The status is not canceled or unavailable, and the order has at least one item."
+     },
+     {
+      "name": "purchased_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-11-21T20:51:20",
+       "2017-07-22T13:53:20",
+       "2018-07-12T20:24:08"
+      ],
+      "description": "When the customer placed the order."
+     },
+     {
+      "name": "purchase_date",
+      "type": "DATE",
+      "examples": [
+       "2017-11-21",
+       "2017-07-22",
+       "2018-07-12"
+      ],
+      "description": "Day of purchase. Joins to dim_date."
+     },
+     {
+      "name": "purchase_month",
+      "type": "DATE",
+      "examples": [
+       "2017-11-01",
+       "2017-07-01",
+       "2018-07-01"
+      ],
+      "description": "First day of the purchase month."
+     },
+     {
+      "name": "is_in_analysis_window",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "Purchased between the analysis_start and analysis_end vars, both included."
+     },
+     {
+      "name": "order_number",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "4"
+      ],
+      "description": "Position among the person's revenue orders, 1 = first. Counts the whole history, also orders before the analysis window. NULL when not a revenue order."
+     },
+     {
+      "name": "is_first_order",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "order_number is 1. NULL when not a revenue order."
+     },
+     {
+      "name": "days_since_previous_order",
+      "type": "DOUBLE",
+      "examples": [
+       "28.4",
+       "302.6",
+       "43.51"
+      ],
+      "description": "Days since the person's previous revenue order. NULL for the first one."
+     },
+     {
+      "name": "purchase_number",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Position among the person's purchases, 1 = first. A purchase is one person on one calendar day, so orders of the same day share the number. Counts the whole history. NULL when not a revenue order."
+     },
+     {
+      "name": "is_first_purchase",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "purchase_number is 1. True for every order of the first purchase day, so count distinct customers, not rows. NULL when not a revenue order."
+     },
+     {
+      "name": "days_since_previous_purchase",
+      "type": "BIGINT",
+      "examples": [
+       "28",
+       "303",
+       "43"
+      ],
+      "description": "Whole days since the person's previous purchase day, at least 1. NULL for the first purchase."
+     },
+     {
+      "name": "n_items",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Number of items, 0 when the order has none."
+     },
+     {
+      "name": "n_products",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "3",
+       "2"
+      ],
+      "description": "Number of different products."
+     },
+     {
+      "name": "n_sellers",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "0",
+       "2"
+      ],
+      "description": "Number of different sellers."
+     },
+     {
+      "name": "items_value",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "179.00",
+       "59.00",
+       "199.90"
+      ],
+      "description": "Sum of item prices, without freight."
+     },
+     {
+      "name": "freight_value",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "20.13",
+       "15.16",
+       "34.57"
+      ],
+      "description": "Sum of freight."
+     },
+     {
+      "name": "order_value",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "199.13",
+       "74.16",
+       "234.47"
+      ],
+      "description": "items_value + freight_value. This is the revenue definition."
+     },
+     {
+      "name": "payment_value",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "199.13",
+       "74.16",
+       "234.47"
+      ],
+      "description": "Sum of the payments. Kept apart from order_value because the two do not always match."
+     },
+     {
+      "name": "n_payments",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": ""
+     },
+     {
+      "name": "main_payment_type",
+      "type": "VARCHAR",
+      "examples": [
+       "credit_card",
+       "boleto",
+       "debit_card"
+      ],
+      "description": "Type of the largest payment."
+     },
+     {
+      "name": "max_installments",
+      "type": "INTEGER",
+      "examples": [
+       "10",
+       "1",
+       "4"
+      ],
+      "description": "Highest number of installments among the payments."
+     },
+     {
+      "name": "used_voucher",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "At least one payment was a voucher."
+     },
+     {
+      "name": "approved_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-11-21T20:58:30",
+       "2017-07-23T06:43:16",
+       "2018-07-12T20:35:21"
+      ],
+      "description": ""
+     },
+     {
+      "name": "shipped_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-11-23T20:22:18",
+       "2017-07-25T22:24:33",
+       "2018-07-19T11:40:00"
+      ],
+      "description": ""
+     },
+     {
+      "name": "delivered_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-12-27T20:58:29",
+       "2017-08-14T18:42:36",
+       "2018-07-20T19:40:46"
+      ],
+      "description": ""
+     },
+     {
+      "name": "estimated_delivery_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-12-14",
+       "2017-08-17",
+       "2018-07-24"
+      ],
+      "description": ""
+     },
+     {
+      "name": "is_delivered",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "The status is 'delivered'."
+     },
+     {
+      "name": "has_date_issue",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "Delivered before purchase, approved before purchase, or status 'delivered' without a delivery date."
+     },
+     {
+      "name": "days_to_deliver",
+      "type": "DOUBLE",
+      "examples": [
+       "36",
+       "23.2",
+       "7.97"
+      ],
+      "description": "Days from purchase to delivery. Only for delivered orders without a date issue."
+     },
+     {
+      "name": "days_late",
+      "type": "DOUBLE",
+      "examples": [
+       "13",
+       "-3",
+       "-4"
+      ],
+      "description": "Calendar days between the promised and the real delivery date. Negative = early, 0 = on the promised day. NULL in the same cases as days_to_deliver."
+     },
+     {
+      "name": "is_late",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "days_late is above 0. NULL in the same cases as days_to_deliver."
+     },
+     {
+      "name": "review_score",
+      "type": "INTEGER",
+      "examples": [
+       "1",
+       "5",
+       "4"
+      ],
+      "description": "Score from 1 to 5 of the order's latest answered review. NULL without a review."
+     },
+     {
+      "name": "has_review_comment",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "That review has a title or a message. NULL without a review."
+     },
+     {
+      "name": "review_answered_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2017-12-19T20:49:50",
+       "2017-08-18T10:51:40",
+       "2018-07-24T02:16:29"
+      ],
+      "description": ""
+     }
+    ]
+   },
+   {
+    "name": "marts.mart_cohort_retention",
+    "rows": 190,
+    "description": "One row per cohort (month of the first purchase) and month since the first purchase. A purchase is one customer on one calendar day. Only cohorts that start in the analysis window, and only months up to the end of the window (no right-censored cells).",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "cohort_month",
+      "type": "DATE",
+      "examples": [
+       "2018-01-01",
+       "2018-02-01",
+       "2017-11-01"
+      ],
+      "description": "Month of the customers' first purchase."
+     },
+     {
+      "name": "months_since_first",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "1",
+       "2"
+      ],
+      "description": "0 = the month of the first purchase."
+     },
+     {
+      "name": "calendar_month",
+      "type": "DATE",
+      "examples": [
+       "2018-01-01",
+       "2018-02-01",
+       "2018-03-01"
+      ],
+      "description": "cohort_month + months_since_first."
+     },
+     {
+      "name": "is_complete",
+      "type": "BOOLEAN",
+      "examples": [
+       "True"
+      ],
+      "description": "The whole calendar month is inside the window. Only false when analysis_end is not the last day of a month."
+     },
+     {
+      "name": "cohort_size",
+      "type": "BIGINT",
+      "examples": [
+       "6951",
+       "6356",
+       "7188"
+      ],
+      "description": "Customers whose first purchase is in cohort_month."
+     },
+     {
+      "name": "active_customers",
+      "type": "BIGINT",
+      "examples": [
+       "26",
+       "23",
+       "25"
+      ],
+      "description": "Customers of the cohort with a purchase in this month, after their first purchase day."
+     },
+     {
+      "name": "retention_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.00374",
+       "0.003309",
+       "0.003597"
+      ],
+      "description": "active_customers / cohort_size."
+     },
+     {
+      "name": "cumulative_repeat_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.00374",
+       "0.007049",
+       "0.01065"
+      ],
+      "description": "Share of the cohort that made a second purchase by the end of this month."
+     },
+     {
+      "name": "revenue",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "1080695.60",
+       "3650.85",
+       "3685.98"
+      ],
+      "description": "Revenue of the cohort's purchases in this month, the first purchase included."
+     },
+     {
+      "name": "cumulative_revenue_per_customer",
+      "type": "DOUBLE",
+      "examples": [
+       "155.5",
+       "156",
+       "156.5"
+      ],
+      "description": "Revenue of the cohort up to this month, divided by cohort_size."
+     }
+    ]
+   },
+   {
+    "name": "marts.mart_customer_rfm",
+    "rows": 88484,
+    "description": "One row per customer whose first purchase is inside the analysis window, scored on recency, frequency and monetary value as of the as_of_date var, with one segment each.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "customer_unique_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key. Joins to dim_customers."
+     },
+     {
+      "name": "first_purchase_date",
+      "type": "DATE",
+      "examples": [
+       "2017-12-12",
+       "2017-08-25",
+       "2017-09-06"
+      ],
+      "description": ""
+     },
+     {
+      "name": "last_purchase_date",
+      "type": "DATE",
+      "examples": [
+       "2017-12-12",
+       "2017-08-25",
+       "2017-09-06"
+      ],
+      "description": ""
+     },
+     {
+      "name": "cohort_month",
+      "type": "DATE",
+      "examples": [
+       "2017-12-01",
+       "2017-08-01",
+       "2017-09-01"
+      ],
+      "description": ""
+     },
+     {
+      "name": "recency_days",
+      "type": "BIGINT",
+      "examples": [
+       "232",
+       "341",
+       "329"
+      ],
+      "description": "Days from the last purchase to as_of_date (at least 1)."
+     },
+     {
+      "name": "frequency",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Number of purchase days up to the end of the window."
+     },
+     {
+      "name": "monetary",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "90.88",
+       "90.89",
+       "90.90"
+      ],
+      "description": "Revenue (item prices + freight) up to the end of the window."
+     },
+     {
+      "name": "r_score",
+      "type": "BIGINT",
+      "examples": [
+       "3",
+       "2",
+       "4"
+      ],
+      "description": "Recency quintile, 5 = most recent. Ties are split by customer_unique_id."
+     },
+     {
+      "name": "f_tier",
+      "type": "VARCHAR",
+      "examples": [
+       "1",
+       "2",
+       "3+"
+      ],
+      "description": "Frequency tier, 1, 2 or 3+ purchase days. No quintiles, since about 98% have 1."
+     },
+     {
+      "name": "m_score",
+      "type": "BIGINT",
+      "examples": [
+       "3",
+       "1",
+       "2"
+      ],
+      "description": "Monetary quintile, 5 = highest spend."
+     },
+     {
+      "name": "is_repeat_customer",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": ""
+     },
+     {
+      "name": "segment",
+      "type": "VARCHAR",
+      "examples": [
+       "Hibernating",
+       "New low-value",
+       "Lost"
+      ],
+      "description": "From the seed rfm_segment_map, which has exactly one row per score combination. not_null and the unique key above mean every customer has exactly one segment."
+     }
+    ]
+   },
+   {
+    "name": "marts.mart_first_purchase_features",
+    "rows": 94983,
+    "description": "One row per customer with a revenue purchase: what their first purchase (first calendar day) was like. Only orders of that day are read. Input of the return-propensity model (analysis/propensity.py); the label is computed there.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "customer_unique_id",
+      "type": "VARCHAR",
+      "examples": [],
+      "description": "Primary key."
+     },
+     {
+      "name": "first_purchase_date",
+      "type": "DATE",
+      "examples": [
+       "2018-05-15",
+       "2018-02-14",
+       "2018-08-01"
+      ],
+      "description": "Day of the first purchase."
+     },
+     {
+      "name": "last_source_purchase_date",
+      "type": "DATE",
+      "examples": [
+       "2018-05-15",
+       "2018-02-14",
+       "2018-08-01"
+      ],
+      "description": "Latest purchase date among the orders the features come from. Always equal to first_purchase_date (tested): no later purchase is used."
+     },
+     {
+      "name": "features_known_at",
+      "type": "TIMESTAMP",
+      "examples": [
+       "2018-06-03T07:12:39",
+       "2018-04-19T19:07:02",
+       "2018-08-15T15:00:54"
+      ],
+      "description": "When the last of these facts became known (delivery or review answer). Delivery and review come after the purchase by nature; a model using them can only score the customer then."
+     },
+     {
+      "name": "n_orders",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Orders on the first purchase day (several when a checkout is split by seller)."
+     },
+     {
+      "name": "order_value",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "46.85",
+       "17.64",
+       "199.20"
+      ],
+      "description": "Item prices + freight of the first purchase, in BRL."
+     },
+     {
+      "name": "n_items",
+      "type": "HUGEINT",
+      "examples": [
+       "1",
+       "2",
+       "4"
+      ],
+      "description": "Items in the first purchase."
+     },
+     {
+      "name": "freight_share",
+      "type": "DOUBLE",
+      "examples": [
+       "0.3891",
+       "0.7993",
+       "0.3022"
+      ],
+      "description": "Freight / order value (0 to 1)."
+     },
+     {
+      "name": "main_category",
+      "type": "VARCHAR",
+      "examples": [
+       "watches_gifts",
+       "baby",
+       "garden_tools"
+      ],
+      "description": "Category (English, else Portuguese, else 'unknown') of the most expensive item."
+     },
+     {
+      "name": "n_sellers",
+      "type": "BIGINT",
+      "examples": [
+       "1",
+       "2",
+       "3"
+      ],
+      "description": "Different sellers in the first purchase."
+     },
+     {
+      "name": "payment_type",
+      "type": "VARCHAR",
+      "examples": [
+       "credit_card",
+       "voucher",
+       "boleto"
+      ],
+      "description": "Payment type of the largest order."
+     },
+     {
+      "name": "installments",
+      "type": "INTEGER",
+      "examples": [
+       "2",
+       "1",
+       "8"
+      ],
+      "description": "Highest number of installments."
+     },
+     {
+      "name": "used_voucher",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "A voucher paid part of the first purchase."
+     },
+     {
+      "name": "promised_delivery_days",
+      "type": "BIGINT",
+      "examples": [
+       "15",
+       "27",
+       "22"
+      ],
+      "description": "Days between the purchase and the delivery date promised at checkout (the longest, if the first purchase has several orders). Known at checkout."
+     },
+     {
+      "name": "days_to_deliver",
+      "type": "DOUBLE",
+      "examples": [
+       "6.76",
+       "64.79",
+       "8.34"
+      ],
+      "description": "Days from purchase to delivery (NULL if not delivered or dates unusable)."
+     },
+     {
+      "name": "days_late",
+      "type": "DOUBLE",
+      "examples": [
+       "-8",
+       "37",
+       "-7"
+      ],
+      "description": "Calendar days after the promised date (negative = early)."
+     },
+     {
+      "name": "is_late",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "Delivered after the promised day."
+     },
+     {
+      "name": "review_score",
+      "type": "INTEGER",
+      "examples": [
+       "3",
+       "1",
+       "4"
+      ],
+      "description": "Lowest review score given to the first purchase (NULL without review)."
+     },
+     {
+      "name": "has_review_comment",
+      "type": "BOOLEAN",
+      "examples": [
+       "True",
+       "False"
+      ],
+      "description": "The review has a title or a message."
+     },
+     {
+      "name": "customer_state",
+      "type": "VARCHAR",
+      "examples": [
+       "RJ",
+       "MG",
+       "BA"
+      ],
+      "description": "State of the first order's delivery address."
+     },
+     {
+      "name": "seller_distance_km",
+      "type": "DOUBLE",
+      "examples": [
+       "382.1",
+       "351.3",
+       "324"
+      ],
+      "description": "Great-circle distance between the customer's and the main item seller's zip prefix centres. NULL when either has no coordinates."
+     },
+     {
+      "name": "purchase_month",
+      "type": "BIGINT",
+      "examples": [
+       "5",
+       "2",
+       "8"
+      ],
+      "description": "Month of the first purchase (1-12)."
+     },
+     {
+      "name": "purchase_weekday",
+      "type": "BIGINT",
+      "examples": [
+       "2",
+       "3",
+       "1"
+      ],
+      "description": "ISO weekday of the first purchase (1 = Monday)."
+     }
+    ]
+   },
+   {
+    "name": "marts.mart_rfm_segments",
+    "rows": 8,
+    "description": "One row per RFM segment, with its rule and the action to take.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "segment_order",
+      "type": "INTEGER",
+      "examples": [
+       "5",
+       "3",
+       "4"
+      ],
+      "description": ""
+     },
+     {
+      "name": "segment",
+      "type": "VARCHAR",
+      "examples": [
+       "Promising new",
+       "Can't lose",
+       "At risk"
+      ],
+      "description": "Primary key."
+     },
+     {
+      "name": "definition",
+      "type": "VARCHAR",
+      "examples": [
+       "F 1, R 4-5, M 4-5",
+       "F 2+, R 1-2, M 4-5",
+       "F 2+, R 1-2, M 1-3"
+      ],
+      "description": "The scores that put a customer in this segment (R, F tier, M)."
+     },
+     {
+      "name": "action",
+      "type": "VARCHAR",
+      "examples": [
+       "A second-purchase coupon sent once the order is delivered, v",
+       "A personal win-back offer on their usual category, before th",
+       "One reminder email with free shipping on the next order"
+      ],
+      "description": "One concrete action for this segment."
+     },
+     {
+      "name": "n_customers",
+      "type": "BIGINT",
+      "examples": [
+       "13871",
+       "424",
+       "107"
+      ],
+      "description": "Customers in the segment."
+     },
+     {
+      "name": "pct_customers",
+      "type": "DOUBLE",
+      "examples": [
+       "0.1568",
+       "0.004792",
+       "0.001209"
+      ],
+      "description": "Share of all scored customers (0 to 1)."
+     },
+     {
+      "name": "revenue",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "4202425.19",
+       "155422.65",
+       "10348.64"
+      ],
+      "description": "Revenue of these customers up to the end of the window."
+     },
+     {
+      "name": "pct_revenue",
+      "type": "DOUBLE",
+      "examples": [
+       "0.2862",
+       "0.01058",
+       "0.0007047"
+      ],
+      "description": "Share of all their revenue (0 to 1)."
+     },
+     {
+      "name": "avg_r_score",
+      "type": "DOUBLE",
+      "examples": [
+       "4.5",
+       "1.63",
+       "1.62"
+      ],
+      "description": ""
+     },
+     {
+      "name": "avg_frequency",
+      "type": "DOUBLE",
+      "examples": [
+       "1",
+       "2.075",
+       "2.009"
+      ],
+      "description": ""
+     },
+     {
+      "name": "avg_monetary",
+      "type": "DOUBLE",
+      "examples": [
+       "303",
+       "366.6",
+       "96.72"
+      ],
+      "description": ""
+     },
+     {
+      "name": "avg_recency_days",
+      "type": "DOUBLE",
+      "examples": [
+       "85.5",
+       "346.1",
+       "348.7"
+      ],
+      "description": "Average days since the last purchase, at as_of_date."
+     }
+    ]
+   },
+   {
+    "name": "marts.metrics_monthly",
+    "rows": 36,
+    "description": "One row per month of dim_date. Counts and sums are 0 in a month without orders; rates and averages are NULL. Do not add up active_customers or returning_customers over months, a person can be in several. Use fct_orders for period totals.",
+    "caveat": null,
+    "columns": [
+     {
+      "name": "month_start",
+      "type": "DATE",
+      "examples": [
+       "2016-09-01",
+       "2016-10-01",
+       "2016-12-01"
+      ],
+      "description": "Primary key, first day of the month."
+     },
+     {
+      "name": "year_month",
+      "type": "VARCHAR",
+      "examples": [
+       "2016-09",
+       "2016-10",
+       "2016-12"
+      ],
+      "description": ""
+     },
+     {
+      "name": "is_in_analysis_window",
+      "type": "BOOLEAN",
+      "examples": [
+       "False",
+       "True"
+      ],
+      "description": "True only when every day of the month is in the analysis window."
+     },
+     {
+      "name": "orders",
+      "type": "BIGINT",
+      "examples": [
+       "2",
+       "290",
+       "1"
+      ],
+      "description": "Revenue orders."
+     },
+     {
+      "name": "revenue",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "279.69",
+       "51354.52",
+       "19.62"
+      ],
+      "description": "Sum of order_value (item prices + freight) of revenue orders."
+     },
+     {
+      "name": "items_revenue",
+      "type": "DECIMAL(38,2)",
+      "examples": [
+       "207.86",
+       "44507.30",
+       "10.90"
+      ],
+      "description": "Sum of item prices of revenue orders, without freight."
+     },
+     {
+      "name": "active_customers",
+      "type": "BIGINT",
+      "examples": [
+       "2",
+       "287",
+       "1"
+      ],
+      "description": "People with at least one revenue order in the month."
+     },
+     {
+      "name": "new_customers",
+      "type": "BIGINT",
+      "examples": [
+       "2",
+       "287",
+       "1"
+      ],
+      "description": "People whose first purchase is in the month."
+     },
+     {
+      "name": "returning_customers",
+      "type": "BIGINT",
+      "examples": [
+       "0",
+       "1",
+       "3"
+      ],
+      "description": "People with a purchase in the month that is not their first. Someone whose first and second purchases are in the same month is both new and returning, so new + returning can be above active_customers."
+     },
+     {
+      "name": "avg_order_value",
+      "type": "DOUBLE",
+      "examples": [
+       "139.8",
+       "177.1",
+       "19.62"
+      ],
+      "description": "revenue / orders."
+     },
+     {
+      "name": "repeat_order_share",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0103",
+       "0.0445"
+      ],
+      "description": "Share of revenue orders that are not the person's first (0 to 1)."
+     },
+     {
+      "name": "repeat_purchase_share",
+      "type": "DOUBLE",
+      "examples": [
+       "0",
+       "0.0035",
+       "0.004"
+      ],
+      "description": "Share of purchases (person + day) that are not the person's first (0 to 1). Use this one for retention; repeat_order_share also counts split checkouts."
+     },
+     {
+      "name": "late_delivery_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "1",
+       "0.0075",
+       "0"
+      ],
+      "description": "Late orders / delivered orders without a date issue, among revenue orders (0 to 1). By purchase month, not delivery month."
+     },
+     {
+      "name": "avg_days_to_deliver",
+      "type": "DOUBLE",
+      "examples": [
+       "54.81",
+       "19.6",
+       "4.69"
+      ],
+      "description": "Average days from purchase to delivery, by purchase month."
+     },
+     {
+      "name": "avg_review_score",
+      "type": "DOUBLE",
+      "examples": [
+       "1",
+       "3.82",
+       "5"
+      ],
+      "description": "Average review score of the revenue orders that have a review."
+     },
+     {
+      "name": "all_orders",
+      "type": "BIGINT",
+      "examples": [
+       "4",
+       "324",
+       "1"
+      ],
+      "description": "Orders of every status."
+     },
+     {
+      "name": "canceled_orders",
+      "type": "BIGINT",
+      "examples": [
+       "2",
+       "24",
+       "0"
+      ],
+      "description": "Orders with status 'canceled' ('unavailable' is not included)."
+     },
+     {
+      "name": "cancel_rate",
+      "type": "DOUBLE",
+      "examples": [
+       "0.5",
+       "0.0741",
+       "0"
+      ],
+      "description": "canceled_orders / all_orders (0 to 1)."
+     }
+    ]
+   }
+  ]
+ }
+}

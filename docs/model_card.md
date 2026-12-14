@@ -1,6 +1,6 @@
 # Model card
 
-_Generated from `artifacts/metrics.json` on 2026-12-09. Random seed
+_Generated from `artifacts/metrics.json` on 2026-12-11. Random seed
 42: in one run the models are deterministic; rebuilding the marts can move
 metrics in the 7th significant digit (DuckDB adds floating-point numbers in parallel)._
 
@@ -32,7 +32,7 @@ metrics in the 7th significant digit (DuckDB adds floating-point numbers in para
 | **Split (by time)** | Train: first purchase 2017-01-05 to 2017-09-30 (26,008 customers, base rate 2.22%). Test: 2017-10-01 to 2018-02-01 (24,184, base rate 1.79%). No random split. |
 | **Training** | Class weights (balanced), no resampling. Logistic regression on scaled numbers and one-hot categories. LightGBM tuned on 6 settings with 3-fold time-series cross-validation (chosen: {'num_leaves': 7, 'min_child_samples': 200}). Probabilities corrected for the class weights before calibration is measured. |
 | **Test metrics, LightGBM** | PR-AUC 0.0212 = 1.19x base rate (95% CI 1.09-1.35) · ROC-AUC 0.555 (95% CI 0.53-0.58) · top 10%: lift 1.32 (95% CI 1.04-1.64), captures 13% · top 20%: lift 1.25, captures 25% · Brier 0.0176 (base rate alone 0.0176) |
-| **Test metrics, logistic** | PR-AUC 0.0215 = 1.20x · ROC-AUC 0.558 · top 10% lift 1.27 · Brier 0.0177 |
+| **Test metrics, logistic** | PR-AUC 0.0215 = 1.20x · ROC-AUC 0.558 · top 10% lift 1.32 · Brier 0.0177 |
 | **Explainability** | SHAP top 3: main_category, customer_state, purchase_month. |
 | **Known limits** | Very weak signal; 432 positives in the test period. Training and test cohorts differ in season (purchase month is extrapolated). 96 of 432 test returners came back before delivery and review were known. |
 | **Do not use for** | Decisions about one customer; budget or revenue forecasts from the probabilities; claims that a feature *causes* returns. |

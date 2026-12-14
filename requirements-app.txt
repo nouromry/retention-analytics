@@ -1,0 +1,14 @@
+# Only what the Streamlit dashboard needs (app/, analysis/levers.py, analysis/experiments.py and
+# the AI analyst in ai_analyst/).
+# The dashboard reads the committed Parquet files in app/data/: no warehouse, dbt or models here.
+# duckdb and sqlglot: the AI analyst queries those files in memory and validates its SQL.
+# Run: pip install -r requirements-app.txt && streamlit run app/Home.py
+streamlit>=1.50
+plotly>=5.24
+pandas>=2.1
+numpy>=1.26
+pyarrow>=17
+scipy>=1.11
+pyyaml>=6.0
+duckdb>=1.1
+sqlglot>=26

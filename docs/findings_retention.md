@@ -59,8 +59,8 @@ on a later day.
 | Freight share of the first order value | high (>24%) | 29,495 | 2.1% | 2.1% (1.9%-2.3%), n = 16,417 |
 | Freight share of the first order value | low (<14%) | 29,495 | 1.9% | 2.0% (1.8%-2.2%), n = 16,753 |
 | Freight share of the first order value | middle (14%-24%) | 29,494 | 1.9% | 1.9% (1.7%-2.2%), n = 17,224 |
-| Payment type of the first purchase | boleto | 17,798 | 2.0% | 2.1% (1.8%-2.3%), n = 10,613 |
-| Payment type of the first purchase | credit_card | 66,751 | 1.9% | 2.0% (1.8%-2.1%), n = 37,563 |
+| Payment type of the first purchase | boleto | 17,799 | 2.0% | 2.1% (1.8%-2.4%), n = 10,614 |
+| Payment type of the first purchase | credit_card | 66,750 | 1.9% | 2.0% (1.8%-2.1%), n = 37,562 |
 | Payment type of the first purchase | debit_card | 1,203 | 1.9% | 1.5% (0.8%-3.0%), n = 523 |
 | Payment type of the first purchase | voucher | 2,732 | 2.5% | 2.7% (2.0%-3.5%), n = 1,695 |
 | Customer state at the first purchase | MG | 10,408 | 1.8% | 1.9% (1.6%-2.3%), n = 6,060 |
@@ -74,7 +74,7 @@ on a later day.
 |---|---|---|
 | Customer state at the first purchase | 0.0047 | yes |
 | Review score of the first purchase | 0.0004 | yes |
-| Payment type of the first purchase | 0.1575 | no |
+| Payment type of the first purchase | 0.1648 | no |
 | Delivery of the first purchase | 0.0144 | no |
 | Freight share of the first order value | 0.1302 | no |
 

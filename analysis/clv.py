@@ -236,6 +236,16 @@ def clv_by_segment(con: duckdb.DuckDBPyConnection, clv: pd.DataFrame) -> pd.Data
     return g.reindex([s for s in order if s in g.index]).reset_index()
 
 
+def clv_by_decile(clv: pd.DataFrame) -> pd.DataFrame:
+    """Customers, total and average 12-month CLV per decile (10 = highest), and each decile's
+    share of the total."""
+    g = clv.groupby("clv_decile").agg(customers=("customer_unique_id", "size"),
+                                      clv_12m=("clv_12m", "sum"), avg_clv_12m=("clv_12m", "mean"),
+                                      avg_p_alive=("p_alive", "mean"))
+    g["share_of_clv"] = g.clv_12m / g.clv_12m.sum() if g.clv_12m.sum() else 0.0
+    return g.reset_index()
+
+
 def write_predictions(con: duckdb.DuckDBPyConnection, clv: pd.DataFrame) -> int:
     """predictions.customer_clv: one row per customer of the window."""
     cols = ["customer_unique_id", "p_alive", "expected_purchases_12m", "expected_spend",

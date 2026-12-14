@@ -1,6 +1,6 @@
 DBT_DIRS = --project-dir dbt --profiles-dir dbt
 
-.PHONY: install data load profile transform dq dbt-docs test lint all
+.PHONY: install data load profile transform dq dbt-docs app test lint all
 
 install:
 	pip install -e ".[dev]"
@@ -27,6 +27,10 @@ dq:
 dbt-docs:
 	dbt docs generate $(DBT_DIRS)
 	dbt docs serve $(DBT_DIRS)
+
+# The dashboard reads app/data/*.parquet (written by the app_export asset).
+app:
+	streamlit run app/Home.py
 
 test:
 	python -m pytest -q

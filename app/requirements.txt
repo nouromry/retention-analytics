@@ -1,0 +1,11 @@
+# Streamlit Community Cloud reads the requirements next to the entry point (app/Home.py) first.
+# Keep it identical to requirements-app.txt (tests/test_ai_analyst.py checks).
+streamlit>=1.50
+plotly>=5.24
+pandas>=2.1
+numpy>=1.26
+pyarrow>=17
+scipy>=1.11
+pyyaml>=6.0
+duckdb>=1.1
+sqlglot>=26

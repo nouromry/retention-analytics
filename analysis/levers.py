@@ -12,12 +12,17 @@ config. Each lever's effect, over the same 12 months:
 - late deliveries -x:    x * late first deliveries x causal effect of lateness on returning (ATT)
                          x value of a second purchase
 """
-from dataclasses import dataclass
+from __future__ import annotations
 
-import duckdb
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
 import pandas as pd
 
 from analysis.settings import settings
+
+if TYPE_CHECKING:  # the dashboard imports this module without duckdb installed
+    import duckdb
 
 LEVERS = {
     "new_customers_pct": "More new customers",

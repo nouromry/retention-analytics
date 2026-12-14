@@ -7,7 +7,8 @@ full_pipeline_job = dg.define_asset_job(
     "full_pipeline_job",
     selection=dg.AssetSelection.all(),
     description="Everything: CSV files, raw tables, dbt models and tests, the reports, the "
-                "retention analysis, the models and the decision layer.",
+                "retention analysis, the models, the decision layer, the dashboard data and the "
+                "AI analyst's catalog.",
 )
 
 transform_job = dg.define_asset_job(

@@ -145,3 +145,19 @@ def dbt_warehouse(tmp_path_factory) -> Path:
     assert result.returncode == 0, f"dbt build failed:\n{result.stdout}\n{result.stderr}"
     return path
 
+
+
+@pytest.fixture(autouse=True)
+def offline_ai(monkeypatch):
+    """No test may call an LLM service, even on a machine with a key in .streamlit/secrets.toml:
+    keys come only from the environment here (and GROQ_API_KEY is removed), and the one HTTP
+    function of ai_analyst.llm fails."""
+    from ai_analyst import config, llm
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("a test tried to call an LLM service over the network")
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("RA_LLM_PROVIDER", raising=False)
+    monkeypatch.setattr(config, "secret", lambda name: os.environ.get(name) or None)
+    monkeypatch.setattr(llm, "_post", no_network)

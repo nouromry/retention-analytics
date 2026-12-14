@@ -1,0 +1,43 @@
+# Few-shot examples for the SQL step, per data mode. They teach patterns (the analysis window,
+# the definitions, the coded values) and must not repeat a question of ai_analyst/eval/golden.yml.
+
+hosted:
+  - question: How many orders were canceled in 2017?
+    sql: SELECT sum(canceled_orders) AS canceled_orders FROM monthly_metrics WHERE year_month LIKE '2017-%'
+  - question: Show revenue by month.
+    sql: |
+      SELECT year_month, revenue FROM monthly_metrics
+      WHERE is_in_analysis_window ORDER BY year_month
+  - question: What is the 180-day repeat rate of customers whose first review was 1 or 2 stars?
+    sql: |
+      SELECT "group", km_repeat_180d, km_ci_low, km_ci_high FROM km_groups
+      WHERE factor = 'review' AND "group" = '1-2'
+  - question: What share of revenue comes from Champions?
+    sql: SELECT segment, pct_revenue FROM rfm_segments WHERE segment = 'Champions'
+  - question: How robust is the effect of late delivery on reviews to hidden factors?
+    sql: |
+      SELECT estimate, evalue, evalue_ci FROM causal_effects
+      WHERE outcome = 'review_score' AND estimator = 'aipw_ate'
+  - question: How many customers were in the January 2018 cohort?
+    sql: |
+      SELECT cohort_size FROM cohort_retention
+      WHERE cohort_month = DATE '2018-01-01' AND months_since_first = 0
+  - question: What is the late delivery rate overall?
+    sql: SELECT late_delivery_rate FROM kpis
+  - question: Which payment type has the lowest 180-day repeat rate?
+    sql: |
+      SELECT "group", km_repeat_180d FROM km_groups
+      WHERE factor = 'payment_type' ORDER BY km_repeat_180d LIMIT 1
+
+local:
+  - question: How many orders were canceled in 2017?
+    sql: |
+      SELECT count(*) AS canceled_orders FROM marts.fct_orders
+      WHERE order_status = 'canceled' AND year(purchase_date) = 2017
+  - question: Revenue by customer state in the analysis window, top 5.
+    sql: |
+      SELECT customer_state, sum(order_value) AS revenue FROM marts.fct_orders
+      WHERE is_revenue_order AND is_in_analysis_window
+      GROUP BY customer_state ORDER BY revenue DESC LIMIT 5
+  - question: How many customers have made more than one purchase?
+    sql: SELECT count(*) AS repeat_customers FROM marts.mart_customer_rfm WHERE frequency >= 2

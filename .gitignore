@@ -31,3 +31,4 @@ artifacts/
 # env / secrets
 .env
 kaggle.json
+.streamlit/secrets.toml

@@ -129,8 +129,15 @@ def shap_beeswarm(values, path: Path, max_display: int = 12) -> Path:
     from matplotlib.colors import LinearSegmentedColormap
 
     ramp = LinearSegmentedColormap.from_list("value", BLUE_RAMP[1:])  # low = light, high = dark
-    shap.plots.beeswarm(v, max_display=max_display, show=False, color=ramp,
-                        color_bar_label="Feature value (gray: category)")
+    # the beeswarm layout jitters points with NumPy's global random state: seed it here, so the
+    # chart is the same on every run, and give the caller's state back afterwards
+    state = np.random.get_state()
+    np.random.seed(0)
+    try:
+        shap.plots.beeswarm(v, max_display=max_display, show=False, color=ramp,
+                            color_bar_label="Feature value (gray: category)")
+    finally:
+        np.random.set_state(state)
     ax = plt.gca()
     top = pd.Series(np.abs(values.values).mean(0), index=values.feature_names).idxmax()
     ax.set_title(f"'{top}' moves the score most; the ranking is still only a little better than "

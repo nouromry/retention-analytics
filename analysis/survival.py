@@ -52,8 +52,10 @@ def first_purchases(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
                    count(is_late) AS n_with_delivery_metrics,
                    min(review_score) AS review_score,
                    sum(freight_value) / nullif(sum(order_value), 0) AS freight_share,
-                   arg_max(main_payment_type, order_value) AS payment_type,
-                   arg_max(customer_state, order_value) AS state
+                   -- from the largest order; ties to the earliest, then the smallest id
+                   arg_min(main_payment_type, (-order_value, purchased_at, order_id))
+                       AS payment_type,
+                   arg_min(customer_state, (-order_value, purchased_at, order_id)) AS state
             FROM marts.fct_orders
             WHERE is_revenue_order AND purchase_number = 1
             GROUP BY customer_unique_id

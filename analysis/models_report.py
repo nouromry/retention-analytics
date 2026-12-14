@@ -200,7 +200,8 @@ def run_targeting(con: duckdb.DuckDBPyConnection, artifacts: Path = ARTIFACTS_DI
                   docs: Path = DOCS_DIR) -> dict:
     scores = con.execute(
         """SELECT customer_unique_id, score_raw, returned_within_180d AS label
-           FROM predictions.customer_return_propensity"""
+           FROM predictions.customer_return_propensity
+           ORDER BY customer_unique_id"""  # a fixed order: tied scores then sort the same way
     ).df()
     aov = targeting.second_purchase_value(con, settings()["propensity"]["test_start"])
     curve = targeting.campaign_curve(scores, aov)

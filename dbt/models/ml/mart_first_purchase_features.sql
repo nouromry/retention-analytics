@@ -20,7 +20,9 @@ orders_agg as (
         sum(order_value) as order_value,
         sum(n_items) as n_items,
         sum(freight_value) / nullif(sum(order_value), 0) as freight_share,
-        arg_max(main_payment_type, order_value) as payment_type,
+        -- from the largest order; on a tie, the earliest, then the smallest order id (a plain
+        -- arg_max would pick either one, and the features would change from build to build)
+        arg_min(main_payment_type, (-order_value, purchased_at, order_id)) as payment_type,
         max(max_installments) as installments,
         bool_or(used_voucher) as used_voucher,
         -- the delivery date promised at checkout, in days: known before anything can be late
@@ -30,8 +32,8 @@ orders_agg as (
         bool_or(is_late) as is_late,
         min(review_score) as review_score,
         bool_or(has_review_comment) as has_review_comment,
-        arg_max(customer_state, order_value) as customer_state,
-        arg_max(customer_id, order_value) as main_customer_id,
+        arg_min(customer_state, (-order_value, purchased_at, order_id)) as customer_state,
+        arg_min(customer_id, (-order_value, purchased_at, order_id)) as main_customer_id,
         greatest(max(delivered_at), max(review_answered_at)) as features_known_at
     from first_orders
     group by customer_unique_id

@@ -87,7 +87,9 @@ def _second_purchase_values(con: duckdb.DuckDBPyConnection) -> np.ndarray:
         """WITH p AS (SELECT customer_unique_id, purchase_date, purchase_number,
                              sum(order_value)::DOUBLE AS value
                       FROM marts.fct_orders WHERE is_revenue_order GROUP BY ALL)
-           SELECT value FROM p WHERE purchase_number = 2""").df().value.to_numpy()
+           SELECT value FROM p WHERE purchase_number = 2
+           ORDER BY customer_unique_id, purchase_date  -- a fixed order: the simulation samples
+           """).df().value.to_numpy()                   # from it with a seed
 
 
 def run_experiments(con: duckdb.DuckDBPyConnection, artifacts: Path = ARTIFACTS_DIR,

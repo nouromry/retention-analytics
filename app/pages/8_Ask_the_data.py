@@ -1,5 +1,4 @@
 """Ask the data: an AI analyst that answers with a SQL query on the dashboard's data."""
-import json
 import os
 import sys
 from pathlib import Path
@@ -14,21 +13,13 @@ import ui
 from data_access import data_dir
 
 from ai_analyst import agent as ai
+from ai_analyst import answers, config, data
 from ai_analyst import catalog as cat
-from ai_analyst import config, data
 from ai_analyst.llm import LLMError, NoAPIKey, get_llm
 from ai_analyst.validator import pretty
 
-RECORDED = Path(config.PACKAGE_DIR) / "eval" / "recorded_examples.json"
-EXAMPLES = [
-    "What is our repeat purchase rate?",
-    "Show monthly revenue from January to June 2018.",
-    "How many customers are in each RFM segment?",
-    "According to the causal estimate, how much does a late first delivery change the review "
-    "score?",
-    "Which state has the highest 180-day repeat rate?",
-    "Which growth lever would add the most revenue at a plausible size?",
-]
+EXAMPLES = answers.EXAMPLE_QUESTIONS
+QUOTA = "quota"        # a turn the AI service could not answer (quota used up, network)
 
 ui.page("Ask the data", "💬")
 ui.so_what("Ask a question in plain words: the answer comes from a SQL query on the same data "
@@ -49,6 +40,22 @@ def _catalog(path: str, modified: float) -> dict:
     return cat.load(Path(path))
 
 
+@st.cache_data(show_spinner=False)
+def _precomputed(path: str, modified: float) -> dict[str, dict]:
+    return answers.load_precomputed(Path(path))
+
+
+@st.cache_resource(show_spinner=False)
+def _shared_cache() -> answers.AnswerCache:
+    """Answers already given, for every session of this server, for a day."""
+    return answers.AnswerCache()
+
+
+def _examples() -> dict[str, dict]:
+    path = answers.PRECOMPUTED_PATH
+    return _precomputed(str(path), path.stat().st_mtime) if path.exists() else {}
+
+
 def _chart(spec: dict | None, df: pd.DataFrame, key: str) -> None:
     if not spec or df is None or spec.get("x") not in df or spec.get("y") not in df:
         return
@@ -67,6 +74,9 @@ def _chart(spec: dict | None, df: pd.DataFrame, key: str) -> None:
 
 def _show(turn: dict, n: int) -> None:
     """One answer (the n-th of the page): sentence, chart, table, caveat, SQL."""
+    if turn["status"] == QUOTA:
+        st.info(turn["text"], icon="⏳")
+        return
     if turn["status"] != ai.ANSWERED:
         st.markdown(turn["text"])
         return
@@ -81,6 +91,26 @@ def _show(turn: dict, n: int) -> None:
     if turn.get("sql"):
         with st.expander("SQL"):
             st.code(pretty(turn["sql"]), language="sql")
+    if turn.get("source") == "precomputed":
+        st.caption("Answered instantly: this example was answered and checked in advance.")
+    elif turn.get("source") == "cache":
+        st.caption("Answered from memory: someone asked this before.")
+
+
+def _show_examples(start: int) -> None:
+    """The example answers, when the AI can't answer anything new."""
+    for n, turn in enumerate(_examples().values(), start):
+        with st.chat_message("user"):
+            st.markdown(turn["question"])
+        with st.chat_message("assistant"):
+            _show(turn, n)
+
+
+def _quota_turn(question: str, a: ai.Answer) -> dict:
+    return {"question": question, "status": QUOTA,
+            "text": f"**The AI can't answer new questions right now.** {a.text} It runs on a "
+                    "small free daily quota shared by everyone who visits. Meanwhile, the "
+                    "example questions still answer instantly; their answers are below."}
 
 
 def _turn(a: ai.Answer) -> dict:
@@ -116,15 +146,9 @@ if llm is None:
         "(free at console.groq.com): on Streamlit Cloud under *App settings -> Secrets*, "
         "locally in `.streamlit/secrets.toml`, as one line:\n\n"
         '```toml\nGROQ_API_KEY = "gsk_..."\n```', icon="🔑")
-    recorded = json.loads(RECORDED.read_text(encoding="utf-8")) if RECORDED.exists() else []
-    if not recorded:
+    if not _examples():
         st.caption("No recorded answers yet: run `python -m ai_analyst.eval`.")
-    for n, r in enumerate(recorded):
-        with st.chat_message("user"):
-            st.markdown(r["question"])
-        with st.chat_message("assistant"):
-            _show({**r, "status": ai.ANSWERED,
-                   "df": pd.DataFrame(r["result"]) if r.get("result") else None}, n)
+    _show_examples(0)
     st.stop()
 
 state = st.session_state
@@ -147,24 +171,48 @@ for n, turn in enumerate(state["ai_history"]):
     with st.chat_message("assistant"):
         _show(turn, n)
 
+
+def _answer(question: str) -> dict:
+    """A precomputed or cached answer if there is one (free), else ask the model."""
+    previous = [t["question"] for t in state["ai_history"] if t["status"] != QUOTA]
+    example = _examples().get(answers.normalize(question))
+    if example:
+        return {**example, "question": question}
+    key = answers.cache_key(question, previous)
+    cached = next((c for k in answers.lookup_keys(question, previous)
+                   if (c := _shared_cache().get(k))), None)
+    if cached:
+        return {**cached, "question": question, "source": "cache"}
+    problem = ai.check_question(question, state["ai_asked"], mode)
+    if problem:
+        return {"question": question, "status": ai.REFUSED, "text": problem}
+    with st.spinner("Looking at the data..."):
+        agent = ai.Agent(llm, _source(str(folder), mode), catalog)
+        history = [{"question": t["question"], "text": t["text"]}
+                   for t in state["ai_history"] if t["status"] != QUOTA]
+        a = agent.ask(question, history)
+    if a.service_error:                       # cost nothing; doesn't count against the limit
+        return _quota_turn(question, a)
+    state["ai_asked"] += 1
+    turn = _turn(a)
+    if answers.cacheable(a):
+        _shared_cache().put(key, turn)
+    return turn
+
+
 if question:
     with st.chat_message("user"):
         st.markdown(question)
     with st.chat_message("assistant"):
-        problem = ai.check_question(question, state["ai_asked"], mode)
-        if problem:
-            turn = {"question": question, "status": ai.REFUSED, "text": problem}
-        else:
-            state["ai_asked"] += 1
-            with st.spinner("Looking at the data..."):
-                agent = ai.Agent(llm, _source(str(folder), mode), catalog)
-                history = [{"question": t["question"], "text": t["text"]}
-                           for t in state["ai_history"]]
-                turn = _turn(agent.ask(question, history))
+        turn = _answer(question)
         _show(turn, len(state["ai_history"]))
     state["ai_history"].append(turn)
 
+if state["ai_history"] and state["ai_history"][-1]["status"] == QUOTA:
+    _show_examples(len(state["ai_history"]))
+
 if mode == data.HOSTED:
-    left = config.MAX_QUESTIONS_PER_SESSION - state["ai_asked"]
-    st.caption(f"{left} of {config.MAX_QUESTIONS_PER_SESSION} questions left in this session. "
-               f"Model: {llm.model}.")
+    limit = config.max_questions()
+    left = max(0, limit - state["ai_asked"])
+    st.caption(f"{left} of {limit} questions to the AI left in this session (the examples, and "
+               f"questions asked before, are free). Model: {llm.model}.")

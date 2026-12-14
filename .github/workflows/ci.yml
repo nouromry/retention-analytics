@@ -45,3 +45,27 @@ jobs:
         run: pip install -r requirements-app.txt
       - name: Every page runs on the committed data
         run: python app/smoke_test.py
+
+  # The dashboard's Docker image builds and serves (nothing is pushed).
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Dockerfile.app
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.app
+          push: false
+          load: true
+          tags: retention-analytics-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: The image serves the dashboard
+        run: |
+          docker run -d --name app -p 8501:8501 retention-analytics-app:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && break; sleep 2; done
+          curl -fs http://localhost:8501/_stcore/health
+          curl -fs -o /dev/null http://localhost:8501/
+          docker logs app

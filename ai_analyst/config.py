@@ -14,7 +14,7 @@ APP_DATA_DIR = PROJECT_ROOT / "app" / "data"
 
 # ---------- limits
 MAX_QUESTION_CHARS = 500
-MAX_QUESTIONS_PER_SESSION = 20   # hosted mode
+MAX_QUESTIONS_PER_SESSION = 5    # hosted mode; RA_MAX_QUESTIONS (env or secrets) overrides
 MAX_SQL_RETRIES = 2              # after the first attempt
 ROW_LIMIT = 1000
 QUERY_TIMEOUT_S = 10.0
@@ -46,6 +46,14 @@ def secret(name: str) -> str | None:
         return st.secrets.get(name) or None
     except Exception:  # no Streamlit, no secrets file, or not in a Streamlit run
         return None
+
+
+def max_questions() -> int:
+    """Questions a hosted session may ask the model (cached and example answers are free)."""
+    try:
+        return max(1, int(secret("RA_MAX_QUESTIONS") or MAX_QUESTIONS_PER_SESSION))
+    except ValueError:
+        return MAX_QUESTIONS_PER_SESSION
 
 
 def provider() -> str:

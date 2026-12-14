@@ -76,9 +76,11 @@ def check_question(question: str, asked: int, mode: str = HOSTED) -> str | None:
     if len(question) > config.MAX_QUESTION_CHARS:
         return (f"Please keep questions under {config.MAX_QUESTION_CHARS} characters "
                 f"(this one has {len(question)}).")
-    if mode == HOSTED and asked >= config.MAX_QUESTIONS_PER_SESSION:
-        return (f"This session has reached its limit of {config.MAX_QUESTIONS_PER_SESSION} "
-                "questions. Reload the page to start a new one.")
+    limit = config.max_questions()
+    if mode == HOSTED and asked >= limit:
+        return (f"This session has used its {limit} questions to the AI (they share a small "
+                "free daily quota). The example questions above still answer instantly, and so "
+                "does any question someone has asked before.")
     return None
 
 

@@ -1,0 +1,26 @@
+# Nothing secret and no data goes into an image: secrets come from an env file at run time,
+# the Kaggle CSVs, the warehouse and the fitted models are mounted as volumes.
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+kaggle.json
+.venv*
+data/
+artifacts/
+.dagster_home/*
+!.dagster_home/dagster.yaml
+
+# local and generated
+.git
+.github
+.pytest_cache
+.ruff_cache
+**/__pycache__
+*.egg-info
+dbt/target
+dbt/logs
+logs
+notebooks/.ipynb_checkpoints
+*.duckdb
+*.duckdb.wal

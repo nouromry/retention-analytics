@@ -1,0 +1,5 @@
+# Files read inside Linux containers keep LF line endings, also in a Windows checkout.
+Dockerfile* text eol=lf
+docker-compose.yml text eol=lf
+.dockerignore text eol=lf
+*.sh text eol=lf

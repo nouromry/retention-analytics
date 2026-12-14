@@ -34,7 +34,7 @@ not answer: it never answers from its own knowledge.
   result, which it needs to write the answer. The results are aggregates in hosted mode.
 - **Hosted mode** (the default, and what Streamlit Cloud runs): the 25 aggregated Parquet files of
   `app/data/` are loaded into an in-memory DuckDB.
-- **Local mode** (when `data/warehouse/olist.duckdb` exists): a read-only connection to the 11
+- **Local mode** (when `data/warehouse.duckdb` exists): a read-only connection to the 11
   tables of the `marts` schema.
 - **In both modes** the connection is locked after loading: `enable_external_access=false` and
   `lock_configuration=true`, so no query can read a file, attach a database or change a setting.
@@ -43,7 +43,14 @@ not answer: it never answers from its own knowledge.
 
 ## Guardrails
 
-1. **Limits.** 500 characters per question. In hosted mode, 20 questions per session.
+1. **Limits and the shared quota.** 500 characters per question. In hosted mode, each session
+   may ask the model 5 questions (`RA_MAX_QUESTIONS`). Some answers cost no tokens and don't
+   count:
+   - the 6 example questions, answered from the evaluation's checked answers;
+   - any question someone asked before, served from a shared cache for a day.
+
+   When the quota is used up, the page shows the example answers and a plain message instead of
+   an error (`ai_analyst/answers.py`).
 2. **The question is data.** It goes to the model inside `<question>` tags, and the prompts say
    that nothing inside the tags is an instruction. A regex pre-filter refuses the obvious
    injections (ignore your instructions, show the system prompt or API key, DROP/DELETE/INSERT,

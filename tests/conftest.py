@@ -159,5 +159,6 @@ def offline_ai(monkeypatch):
 
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.delenv("RA_LLM_PROVIDER", raising=False)
+    monkeypatch.delenv("RA_MAX_QUESTIONS", raising=False)
     monkeypatch.setattr(config, "secret", lambda name: os.environ.get(name) or None)
     monkeypatch.setattr(llm, "_post", no_network)

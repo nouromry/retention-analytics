@@ -1,0 +1,45 @@
+# docker compose up app                                  the dashboard on http://localhost:8501
+# docker compose up dagster                              Dagster on http://localhost:3000
+# docker compose --profile pipeline run --rm pipeline    the full pipeline, once
+#
+# The Kaggle CSVs must be in ./data/raw_csv on the host (see README, "Run the full pipeline").
+# Secrets (GROQ_API_KEY) come from ./.env if it exists; it is never copied into an image.
+
+x-pipeline: &pipeline
+  build:
+    context: .
+    dockerfile: Dockerfile.pipeline
+  image: retention-analytics-pipeline
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - ./data:/project/data                 # raw_csv/ in, warehouse.duckdb out
+    - ./artifacts:/project/artifacts       # fitted models and metrics
+    - dagster_home:/project/.dagster_home  # runs and history (dagster.yaml comes from the image)
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    image: retention-analytics-app
+    ports:
+      - "8501:8501"
+    env_file:
+      - path: .env
+        required: false
+
+  dagster:
+    <<: *pipeline
+    ports:
+      - "3000:3000"
+
+  pipeline:
+    <<: *pipeline
+    profiles: ["pipeline"]
+    command: ["dagster", "job", "execute", "-m", "orchestration.definitions",
+              "-j", "full_pipeline_job"]
+
+volumes:
+  dagster_home:

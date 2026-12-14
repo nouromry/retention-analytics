@@ -8,7 +8,9 @@ from pathlib import Path
 import dagster as dg
 import duckdb
 
+from ai_analyst import answers as ai_answers
 from ai_analyst import catalog as ai_catalog_builder
+from ai_analyst import data as ai_data
 from analysis import app_export as exporter
 from orchestration.assets.analysis import retention_analysis
 from orchestration.assets.decisions import causal_effects, experiment_design, lever_model
@@ -62,8 +64,18 @@ def ai_catalog(context: dg.AssetExecutionContext, paths: PipelinePaths) -> dg.Ma
     for item in missing:
         context.log.warning(f"No description for {item}")
     out = ai_catalog_builder.save(c, Path(paths.ai_catalog_path))
+    # the example answers the page serves without a model call: still true on the new data?
+    source = ai_data.hosted(Path(paths.app_data_dir))
+    try:
+        stale = ai_answers.verify(source.run)
+    finally:
+        source.close()
+    for q in stale:
+        context.log.warning(f"Precomputed answer out of date (rerun python -m ai_analyst.eval): "
+                            f"{q}")
     return dg.MaterializeResult(metadata={
         "tables": dg.MetadataValue.json({m: len(t) for m, t in c["modes"].items()}),
         "missing_descriptions": len(missing),
         "kb": round(out.stat().st_size / 1024, 1),
+        "stale_example_answers": len(stale),
     })

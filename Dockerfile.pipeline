@@ -1,0 +1,34 @@
+# The whole project: raw load, dbt, data quality, analysis, models, decisions, app export, run by
+# Dagster. The Kaggle CSVs, the warehouse, the fitted models and the Dagster instance are volumes
+# (see docker-compose.yml); nothing secret or large is in the image.
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    DAGSTER_HOME=/project/.dagster_home \
+    MPLBACKEND=Agg
+
+# libgomp1: LightGBM's OpenMP runtime
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /project
+
+# The dependencies first, from pyproject.toml alone, so a code change doesn't reinstall them.
+COPY pyproject.toml .
+RUN python -c "import tomllib; d = tomllib.load(open('pyproject.toml', 'rb'))['project']; \
+print('\n'.join(d['dependencies']))" > /tmp/requirements.txt \
+    && pip install -r /tmp/requirements.txt
+
+COPY . .
+# Editable, so the code finds the project folder (data/, docs/, artifacts/) next to itself.
+RUN pip install --no-deps -e . \
+    && dbt parse --project-dir dbt --profiles-dir dbt --quiet \
+    && mkdir -p data/raw_csv artifacts logs
+
+EXPOSE 3000
+# The UI and the daemon (schedules, run queue) in one process; a one-off run uses
+# `dagster job execute` instead (the `pipeline` service of docker-compose.yml).
+CMD ["dagster", "dev", "-m", "orchestration.definitions", "-h", "0.0.0.0", "-p", "3000"]

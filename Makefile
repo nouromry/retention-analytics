@@ -1,6 +1,6 @@
 DBT_DIRS = --project-dir dbt --profiles-dir dbt
 
-.PHONY: install data load profile transform dq dbt-docs app test lint all
+.PHONY: install data load profile transform dq dbt-docs app test lint all docker-app docker-pipeline
 
 install:
 	pip install -e ".[dev]"
@@ -40,3 +40,10 @@ lint:
 	sqlfluff lint dbt/models dbt/tests
 
 all: data load profile dq
+
+# Docker: the dashboard alone, or the whole pipeline once (the CSVs in data/raw_csv)
+docker-app:
+	docker compose up app
+
+docker-pipeline:
+	docker compose --profile pipeline run --rm pipeline

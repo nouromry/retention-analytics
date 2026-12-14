@@ -12,8 +12,8 @@ import yaml
 from streamlit.testing.v1 import AppTest
 
 from ai_analyst import agent as ai
+from ai_analyst import answers, config, data, prompts
 from ai_analyst import catalog as cat
-from ai_analyst import config, data, prompts
 from ai_analyst import llm as llm_mod
 from ai_analyst.eval import __main__ as runner
 from ai_analyst.eval.scoring import match
@@ -246,21 +246,62 @@ def test_question_length_limit(source, catalog):
     assert a.refused and not llm.calls
 
 
-def test_session_limit_in_hosted_mode_only():
-    n = config.MAX_QUESTIONS_PER_SESSION
-    assert ai.check_question("Revenue?", n - 1, data.HOSTED) is None
-    assert "limit of 20" in ai.check_question("Revenue?", n, data.HOSTED)
-    assert ai.check_question("Revenue?", n, data.LOCAL) is None
+def test_session_limit_in_hosted_mode_only(monkeypatch):
+    assert config.max_questions() == config.MAX_QUESTIONS_PER_SESSION == 5
+    assert ai.check_question("Revenue?", 4, data.HOSTED) is None
+    assert "used its 5 questions" in ai.check_question("Revenue?", 5, data.HOSTED)
+    assert ai.check_question("Revenue?", 5, data.LOCAL) is None
+    monkeypatch.setenv("RA_MAX_QUESTIONS", "2")                # configurable
+    assert config.max_questions() == 2
+    assert "used its 2 questions" in ai.check_question("Revenue?", 2, data.HOSTED)
+    monkeypatch.setenv("RA_MAX_QUESTIONS", "lots")
+    assert config.max_questions() == 5
 
 
-def test_page_enforces_the_session_limit(monkeypatch):
+@pytest.fixture
+def fake_page(monkeypatch):
+    """The page with FakeLLM, a fresh shared cache, and a count of the model calls."""
+    import streamlit as st
+
     monkeypatch.setenv("RA_LLM_PROVIDER", "fake")
-    at = AppTest.from_file(str(PAGE), default_timeout=60).run()
-    at.session_state["ai_asked"] = config.MAX_QUESTIONS_PER_SESSION
+    st.cache_resource.clear()
+    st.cache_data.clear()
+    calls = []
+    real = FakeLLM.complete
+
+    def counted(self, messages, json_mode=True):
+        calls.append(messages[-1]["content"][:40])
+        return real(self, messages, json_mode)
+
+    monkeypatch.setattr(FakeLLM, "complete", counted)
+    yield calls
+    st.cache_resource.clear()
+
+
+def _page():
+    return AppTest.from_file(str(PAGE), default_timeout=60).run()
+
+
+def test_page_enforces_the_session_limit(fake_page):
+    at = _page()
+    at.session_state["ai_asked"] = config.max_questions()
     at.chat_input[0].set_value("What was revenue?").run()
+    assert not at.exception and not fake_page
+    assert any("used its 5 questions" in m.value for m in at.markdown)
+    assert at.session_state["ai_asked"] == config.max_questions()
+    at.button(key="example_0").click().run()                    # the examples still work
+    assert not at.exception and not fake_page
+    assert any("2.0%" in m.value for m in at.markdown)
+
+
+def test_page_counts_only_questions_that_reach_the_model(fake_page):
+    at = _page()
+    for _ in range(3):
+        at.chat_input[0].set_value("What was revenue?").run()
     assert not at.exception
-    assert any("limit of 20" in m.value for m in at.markdown)
-    assert at.session_state["ai_asked"] == config.MAX_QUESTIONS_PER_SESSION
+    assert at.session_state["ai_asked"] == 1 and len(fake_page) == 3     # 3 calls, 1 question
+    assert any("someone asked this before" in c.value for c in at.caption)
+    assert "4 of 5 questions to the AI left" in at.caption[-1].value
 
 
 # ---------- providers
@@ -358,12 +399,11 @@ def test_page_without_api_key_shows_setup_and_recorded_examples():
     assert [m.value for m in at.chat_message[:1][0].markdown] == [recorded[0]["question"]]
 
 
-def test_page_with_fake_llm_shows_answer_sql_and_chart(monkeypatch):
-    monkeypatch.setenv("RA_LLM_PROVIDER", "fake")
-    at = AppTest.from_file(str(PAGE), default_timeout=60).run()
+def test_page_with_fake_llm_shows_answer_sql_and_chart(fake_page):
+    at = _page()
     assert not at.exception and len(at.button) == 6
     assert any("check the SQL" in w.value for w in at.warning)
-    at.button(key="example_1").click().run()
+    at.chat_input[0].set_value("How did revenue develop?").run()
     assert not at.exception
     assert any("Revenue grew" in m.value for m in at.markdown)
     assert [e.label for e in at.expander] == ["SQL"] and len(at.code) == 1
@@ -479,6 +519,97 @@ def test_eval_resume_reruns_only_service_failures(tmp_path, monkeypatch):
     s = runner.main(["--provider", "fake", "--ids", "A04,O01", "--resume",
                      "--out", str(tmp_path / "second.md")])
     assert asked == ["O01"] and s["runs"] == 2 and s["service_errors"] == 0
+
+
+# ---------- answers that cost no tokens
+
+def test_normalize_and_cache_key():
+    assert answers.normalize("  What is our REPEAT  purchase rate?? ") == \
+        "what is our repeat purchase rate"
+    assert answers.normalize("Revenue’s trend.") == "revenue's trend"
+    assert answers.cache_key("And 2017?", ["Revenue in 2018?"]) != answers.cache_key("And 2017?")
+    assert answers.cache_key("Revenue?", ["a", "b", "c", "d"]) == \
+        answers.cache_key("revenue", ["x", "b", "c", "d"])            # last 3 only
+    assert answers.lookup_keys("Revenue?", ["Orders?"]) == ["orders || revenue", "revenue"]
+    assert answers.lookup_keys("Revenue?") == ["revenue"]
+
+
+def test_answer_cache_expires_and_stays_small():
+    now = [0.0]
+    c = answers.AnswerCache(ttl_s=10, max_entries=2, clock=lambda: now[0])
+    c.put("a", {"text": "A"})
+    assert c.get("a") == {"text": "A"}
+    now[0] = 11
+    assert c.get("a") is None and len(c) == 0                  # expired
+    for k in "abc":
+        c.put(k, {"text": k})
+    assert len(c) == 2 and c.get("a") is None and c.get("c")   # oldest dropped
+
+
+def test_only_real_answers_are_cached(source, catalog):
+    good = ai.Agent(FakeLLM(), source, catalog).ask("Monthly revenue?")
+    assert good.status == ai.ANSWERED and answers.cacheable(good)
+    quota = ai.Agent(FakeLLM(lambda m: (_ for _ in ()).throw(RateLimited("quota"))),
+                     source, catalog).ask("Monthly revenue?")
+    assert not answers.cacheable(quota)
+
+
+def test_every_example_button_has_a_checked_precomputed_answer(source):
+    pre = answers.load_precomputed()
+    assert set(pre) == {answers.normalize(q) for q in answers.EXAMPLE_QUESTIONS}
+    golden = {q["id"]: q["question"] for q in runner.load_golden()}
+    assert sorted(golden[i] for i in runner.EXAMPLE_IDS) == sorted(answers.EXAMPLE_QUESTIONS)
+    for turn in pre.values():
+        assert turn["text"] and turn["sql"] and turn["df"] is not None
+    assert answers.verify(source.run) == []                    # still true on today's data
+
+
+def test_verify_notices_a_stale_precomputed_answer(source, tmp_path):
+    rows = json.loads(answers.PRECOMPUTED_PATH.read_text(encoding="utf-8"))
+    rows[0]["result"] = [{k: 0.5 for k in rows[0]["result"][0]}]
+    stale = tmp_path / "recorded.json"
+    stale.write_text(json.dumps(rows), encoding="utf-8")
+    assert answers.verify(source.run, stale) == [rows[0]["question"]]
+
+
+def test_page_answers_examples_without_the_model(fake_page):
+    at = _page()
+    for i in range(6):
+        at.button(key=f"example_{i}").click().run()
+        assert not at.exception
+    assert not fake_page and at.session_state["ai_asked"] == 0
+    assert len(at.session_state["ai_history"]) == 6
+    assert sum("answered and checked in advance" in c.value for c in at.caption) == 6
+    assert "5 of 5 questions to the AI left" in at.caption[-1].value
+
+
+def test_page_shared_cache_works_across_sessions(fake_page):
+    first = _page()
+    first.chat_input[0].set_value("What was revenue?").run()
+    calls = len(fake_page)
+    second = _page()                                            # a new visitor
+    second.chat_input[0].set_value("what was revenue").run()
+    assert not second.exception and len(fake_page) == calls
+    assert second.session_state["ai_asked"] == 0
+
+
+def test_page_quota_used_up_shows_examples_not_an_error(fake_page, monkeypatch):
+    def used_up(self, messages, json_mode=True):
+        raise RateLimited("The AI service's free quota is used up for now; please try again "
+                          "in about 12 min.")
+
+    monkeypatch.setattr(FakeLLM, "complete", used_up)
+    at = _page()
+    at.chat_input[0].set_value("Which category sells most?").run()
+    assert not at.exception and not at.error
+    assert any("can't answer new questions right now" in i.value and "12 min" in i.value
+               for i in at.info)
+    assert at.session_state["ai_asked"] == 0                    # a failure costs nothing
+    shown = [m.value for m in at.markdown]
+    for q in answers.EXAMPLE_QUESTIONS:                         # the examples, answered
+        assert q in shown
+    at.chat_input[0].set_value("Which category sells most?").run()
+    assert not at.exception and len(at.session_state["ai_history"]) == 2
 
 
 def test_requirements_files_agree():

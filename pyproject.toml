@@ -1,6 +1,6 @@
 [project]
 name = "retention-analytics"
-version = "0.1.0"
+version = "1.0.0"
 description = "Customer revenue & retention analytics platform on the Olist e-commerce dataset"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"  # pymc-marketing needs 3.12+, dagster-dbt stops at 3.13
@@ -24,7 +24,8 @@ dependencies = [
     "plotly>=5.24",
     "sqlglot>=26",     # the AI analyst's SQL validator
     # lifelines -> formulaic asks for wrapt>=1.17.0rc1, and that "rc" lets pip pick a development
-    # release of wrapt. Remove this line once wrapt 2.6 is final.
+    # release of wrapt (checked 2026-12-14: without this cap pip installs wrapt 2.6.0.dev1).
+    # Remove this line once wrapt 2.6 is final.
     "wrapt>=1.17,<2.6",
 ]
 

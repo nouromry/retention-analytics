@@ -21,7 +21,7 @@ their uncertainty, a dashboard, and an AI analyst that answers questions in SQL.
 2. **Late delivery hurts reviews, but it does not clearly stop people coming back.** A late first
    delivery causes a review 1.9 points lower (out of 5). This holds after adjusting for
    everything known at checkout, and it is robust to hidden factors (E-value 7.4). Its effect on
-   returning (-0.35 points, 95% CI -0.97 to +0.35) can't be told apart from zero.
+   returning (-0.35 points, 95% CI -0.97 to +0.33) can't be told apart from zero.
 3. **Acquisition is worth about 20 times retention as a revenue lever.** 10% more new customers
    adds about R$ 1.17M a year. Raising the return rate by half a point adds R$ 54k.
 4. **Test a cheaper coupon, not the planned one.** The planned 10% second-purchase coupon needs a

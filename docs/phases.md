@@ -329,7 +329,7 @@ time) with inverse probability weighting and doubly robust AIPW:
 | Effect of a late first delivery | Raw difference | AIPW (95% CI) | E-value |
 |---|---|---|---|
 | Review score | -2.02 points | **-1.91** (-1.98 to -1.83) | 7.4 |
-| Second purchase within 180 days | -0.40 points | **-0.35** (-0.97 to +0.35) | 1.71 |
+| Second purchase within 180 days | -0.40 points | **-0.35** (-0.97 to +0.33) | 1.71 |
 
 The damage to reviews is real and robust. The effect on returning is not distinguishable from
 zero; the only clearly non-zero route from lateness to fewer returns runs through the bad review.

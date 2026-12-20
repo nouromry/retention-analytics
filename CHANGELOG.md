@@ -15,6 +15,11 @@ The finished project.
 - Leftovers removed. The `wrapt<2.6` cap stays: without it, pip still picks the
   development release `wrapt 2.6.0.dev1`.
 - Checked from a fresh clone: venv, install, Kaggle CSVs, full pipeline, tests, dashboard.
+- Reproducible outputs. The fresh clone first produced slightly different intervals, because
+  ties were broken arbitrarily: which of two equal first-day orders gave the payment type and
+  address, unordered rows before seeded sampling, SHAP's unseeded layout, and the AI catalog's
+  example values. With the ties fixed, a fresh clone and this machine generate the same
+  reports, charts and catalog; Parquet values agree to floating-point precision.
 
 ## v0.9 (2026-12-14): Protect the hosted AI analyst, Docker
 

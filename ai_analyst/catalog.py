@@ -47,13 +47,18 @@ def _example(v) -> str:
     return str(v)[:60]
 
 
-def _describe(con: duckdb.DuckDBPyConnection, relation: str, examples: bool = True) -> list[dict]:
+def _describe(con: duckdb.DuckDBPyConnection, relation: str, examples: bool = True,
+              order: str = "min(rowid)") -> list[dict]:
+    """Columns with their type and 3 example values, picked in a fixed order: storage order for
+    the tables loaded from Parquet (always written the same way), the values themselves for the
+    warehouse, whose row order changes from one dbt build to the next."""
     cols = []
     for name, ctype, *_ in con.execute(f"DESCRIBE {relation}").fetchall():
         values: list[str] = []
         if examples and not _is_id(name):
-            rows = con.execute(f'SELECT DISTINCT "{name}" FROM {relation} '
-                               f'WHERE "{name}" IS NOT NULL LIMIT {N_EXAMPLES}').fetchall()
+            # a plain DISTINCT ... LIMIT returns whichever rows a thread finds first
+            rows = con.execute(f'SELECT "{name}" FROM {relation} WHERE "{name}" IS NOT NULL '
+                               f'GROUP BY 1 ORDER BY {order} LIMIT {N_EXAMPLES}').fetchall()
             values = [_example(v) for (v,) in rows if not _ID_VALUE.search(str(v))]
         cols.append({"name": name, "type": ctype, "examples": values})
     return cols
@@ -93,7 +98,8 @@ def build_hosted(app_data_dir: Path, models: dict[str, dict], semantics: dict,
     tables = []
     for path in sorted(Path(app_data_dir).glob("*.parquet")):
         name = path.stem
-        con.execute(f'CREATE VIEW "{name}" AS SELECT * FROM read_parquet({_literal(path)})')
+        # a table, not a view: rowid gives the file's row order for the examples
+        con.execute(f'CREATE TABLE "{name}" AS SELECT * FROM read_parquet({_literal(path)})')
         spec = semantics["hosted"].get(name, {})
         dbt_cols = models.get(spec.get("dbt_model", ""), {}).get("columns", {})
         own = spec.get("columns", {})
@@ -115,7 +121,7 @@ def build_local(warehouse: Path, models: dict[str, dict]) -> list[dict]:
                                                  WHERE table_schema = 'marts'""").fetchall()}
         for name in sorted(present & models.keys()):
             node = models[name]
-            columns = _describe(con, f"marts.{name}")
+            columns = _describe(con, f"marts.{name}", order="1")
             for c in columns:
                 c["description"] = node["columns"].get(c["name"], {}).get("description",
                                                                           "").strip()

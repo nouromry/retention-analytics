@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T20:45:30+00:00",
+ "generated_at": "2026-12-20T17:16:56+00:00",
  "definitions": [
   {
    "term": "Customer",
@@ -85,9 +85,9 @@
       "name": "ci_low",
       "type": "DOUBLE",
       "examples": [
-       "-2.084",
-       "-1.965",
-       "-1.989"
+       "-2.07",
+       "-1.964",
+       "-1.982"
       ],
       "description": "Lower end of the 95% bootstrap interval."
      },
@@ -96,8 +96,8 @@
       "type": "DOUBLE",
       "examples": [
        "-1.964",
-       "-1.808",
-       "-1.833"
+       "-1.8",
+       "-1.828"
       ],
       "description": "Upper end of the 95% bootstrap interval."
      },
@@ -105,7 +105,7 @@
       "name": "evalue",
       "type": "DOUBLE",
       "examples": [
-       "7.359",
+       "7.358",
        "1.708"
       ],
       "description": "E-value of the estimate (how strong a hidden confounder would have to be to explain it away)."
@@ -114,7 +114,7 @@
       "name": "evalue_ci",
       "type": "DOUBLE",
       "examples": [
-       "6.924",
+       "6.892",
        "1"
       ],
       "description": "E-value of the interval end closest to zero (1 = the interval already includes zero)."
@@ -155,7 +155,7 @@
       "name": "kept_after_trim",
       "type": "BIGINT",
       "examples": [
-       "48025"
+       "48028"
       ],
       "description": "Customers kept after dropping those without comparable customers."
      },
@@ -163,7 +163,7 @@
       "name": "trimmed",
       "type": "BIGINT",
       "examples": [
-       "1145"
+       "1142"
       ],
       "description": "Customers dropped."
      },
@@ -195,7 +195,7 @@
       "name": "max_abs_smd_after",
       "type": "DOUBLE",
       "examples": [
-       "0.07801"
+       "0.07798"
       ],
       "description": "The same after weighting (below 0.1 = balanced)."
      },
@@ -211,7 +211,7 @@
       "name": "mediated_indirect_ci_low",
       "type": "DOUBLE",
       "examples": [
-       "-0.005372"
+       "-0.005426"
       ],
       "description": "Lower end of its 95% interval."
      },
@@ -219,7 +219,7 @@
       "name": "mediated_indirect_ci_high",
       "type": "DOUBLE",
       "examples": [
-       "-0.001416"
+       "-0.0009042"
       ],
       "description": "Upper end of its 95% interval."
      },
@@ -227,7 +227,7 @@
       "name": "mediated_total",
       "type": "DOUBLE",
       "examples": [
-       "-0.002268"
+       "-0.002265"
       ],
       "description": "Total effect on buying again in the mediation model (probability)."
      },
@@ -1050,7 +1050,7 @@
       "examples": [
        "0.004683",
        "0.0004216",
-       "0.1648"
+       "0.1575"
       ],
       "description": "Log-rank test p-value of a difference between the groups' curves."
      },
@@ -1090,7 +1090,7 @@
       "examples": [
        "0.01619",
        "0.01596",
-       "0.01921"
+       "0.01923"
       ],
       "description": "Its km_repeat_180d (0 to 1)."
      },
@@ -1100,7 +1100,7 @@
       "examples": [
        "0.5497",
        "0.4404",
-       "0.5541"
+       "0.5521"
       ],
       "description": "best_rate - worst_rate, in percentage points."
      },
@@ -1110,7 +1110,7 @@
       "examples": [
        "1.34",
        "1.276",
-       "1.288"
+       "1.287"
       ],
       "description": "best_rate / worst_rate."
      },
@@ -1453,7 +1453,7 @@
       "name": "late_effect_att",
       "type": "DOUBLE",
       "examples": [
-       "-0.002867"
+       "-0.002859"
       ],
       "description": "Causal effect of a late delivery on buying again, on late customers (probability)."
      },
@@ -1461,7 +1461,7 @@
       "name": "late_effect_ci_low",
       "type": "DOUBLE",
       "examples": [
-       "-0.0076"
+       "-0.007949"
       ],
       "description": "Lower end of its 95% interval."
      },
@@ -1469,7 +1469,7 @@
       "name": "late_effect_ci_high",
       "type": "DOUBLE",
       "examples": [
-       "0.001958"
+       "0.002621"
       ],
       "description": "Upper end of its 95% interval."
      }
@@ -1515,9 +1515,9 @@
       "name": "impact_effect_ci_low",
       "type": "DOUBLE",
       "examples": [
-       "631.9",
-       "1896",
-       "3160"
+       "660.9",
+       "1983",
+       "3305"
       ],
       "description": "Extra revenue at one end of the causal effect's interval (late-delivery lever only)."
      },
@@ -1525,9 +1525,9 @@
       "name": "impact_effect_ci_high",
       "type": "DOUBLE",
       "examples": [
-       "-162.8",
-       "-488.5",
-       "-814.2"
+       "-217.9",
+       "-653.7",
+       "-1089"
       ],
       "description": "Extra revenue at the other end."
      }
@@ -2249,9 +2249,9 @@
       "name": "zip_code_prefix",
       "type": "VARCHAR",
       "examples": [
-       "11628",
-       "13040",
-       "13069"
+       "01003",
+       "01004",
+       "01005"
       ],
       "description": "First 5 digits of the zip code of the latest order (any status), as text."
      },
@@ -2259,9 +2259,9 @@
       "name": "city",
       "type": "VARCHAR",
       "examples": [
-       "sao sebastiao",
-       "campinas",
-       "jundiai"
+       "abadia dos dourados",
+       "abadiania",
+       "abaete"
       ],
       "description": "City of the latest order, lower case without accents."
      },
@@ -2269,9 +2269,9 @@
       "name": "state",
       "type": "VARCHAR",
       "examples": [
-       "SP",
-       "ES",
-       "MG"
+       "AC",
+       "AL",
+       "AM"
       ],
       "description": "Two-letter state code of the latest order."
      },
@@ -2279,9 +2279,9 @@
       "name": "lat",
       "type": "DOUBLE",
       "examples": [
-       "-23.79",
-       "-22.94",
-       "-22.85"
+       "-33.69",
+       "-33.51",
+       "-32.56"
       ],
       "description": "Average latitude of the zip prefix. NULL when the zip has no known position."
      },
@@ -2289,9 +2289,9 @@
       "name": "lng",
       "type": "DOUBLE",
       "examples": [
-       "-45.56",
-       "-47.06",
-       "-47.14"
+       "-72.67",
+       "-69.26",
+       "-68.75"
       ],
       "description": "Average longitude of the zip prefix. NULL when the zip has no known position."
      },
@@ -2299,8 +2299,8 @@
       "name": "n_orders",
       "type": "BIGINT",
       "examples": [
-       "1",
        "0",
+       "1",
        "2"
       ],
       "description": "Number of revenue orders, 0 if none."
@@ -2309,8 +2309,8 @@
       "name": "n_purchases",
       "type": "BIGINT",
       "examples": [
-       "1",
        "0",
+       "1",
        "2"
       ],
       "description": "Number of different days with a revenue order, 0 if none. This is the retention count."
@@ -2319,9 +2319,9 @@
       "name": "first_order_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-03-05T13:29:20",
-       "2018-06-18T13:34:26",
-       "2017-11-27T10:51:44"
+       "2016-09-04T21:15:19",
+       "2016-09-15T12:16:38",
+       "2016-10-03T09:44:50"
       ],
       "description": "First revenue order. NULL if none."
      },
@@ -2329,9 +2329,9 @@
       "name": "last_order_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-03-05T13:29:20",
-       "2018-06-18T13:34:26",
-       "2017-11-27T10:51:44"
+       "2016-09-04T21:15:19",
+       "2016-09-15T12:16:38",
+       "2016-10-03T16:56:50"
       ],
       "description": "Latest revenue order. NULL if none."
      },
@@ -2339,9 +2339,9 @@
       "name": "cohort_month",
       "type": "DATE",
       "examples": [
-       "2017-03-01",
-       "2018-06-01",
-       "2017-11-01"
+       "2016-09-01",
+       "2016-10-01",
+       "2016-12-01"
       ],
       "description": "Month of the first revenue order. NULL if none."
      },
@@ -2349,9 +2349,9 @@
       "name": "lifetime_value",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "107.27",
-       "223.76",
-       "79.33"
+       "0.00",
+       "9.59",
+       "10.07"
       ],
       "description": "Sum of order_value to date, 0 if none. Past revenue, not a prediction."
      },
@@ -2359,9 +2359,9 @@
       "name": "avg_order_value",
       "type": "DOUBLE",
       "examples": [
-       "107.3",
-       "223.8",
-       "79.33"
+       "9.59",
+       "10.07",
+       "10.89"
       ],
       "description": "Average order_value. NULL if no revenue orders."
      },
@@ -2369,9 +2369,9 @@
       "name": "avg_review_score",
       "type": "DOUBLE",
       "examples": [
-       "4",
-       "5",
-       "3"
+       "1",
+       "1.33",
+       "1.5"
       ],
       "description": "Average review score of the revenue orders that have a review."
      },
@@ -2476,9 +2476,9 @@
       "name": "day_of_week",
       "type": "BIGINT",
       "examples": [
-       "5",
-       "6",
-       "7"
+       "1",
+       "2",
+       "3"
       ],
       "description": "ISO number, 1 = Monday to 7 = Sunday."
      },
@@ -2487,8 +2487,8 @@
       "type": "VARCHAR",
       "examples": [
        "Friday",
-       "Saturday",
-       "Sunday"
+       "Monday",
+       "Saturday"
       ],
       "description": ""
      },
@@ -2528,9 +2528,9 @@
       "name": "category",
       "type": "VARCHAR",
       "examples": [
-       "cool_stuff",
-       "housewares",
-       "bed_bath_table"
+       "agro_industry_and_commerce",
+       "air_conditioning",
+       "art"
       ],
       "description": "English category, else the Portuguese one, else 'unknown'."
      },
@@ -2538,9 +2538,9 @@
       "name": "category_name_pt",
       "type": "VARCHAR",
       "examples": [
-       "cool_stuff",
-       "utilidades_domesticas",
-       "cama_mesa_banho"
+       "agro_industria_e_comercio",
+       "alimentos",
+       "alimentos_bebidas"
       ],
       "description": ""
      },
@@ -2548,8 +2548,8 @@
       "name": "has_translation",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "The category has an English name."
      },
@@ -2557,9 +2557,9 @@
       "name": "name_length",
       "type": "INTEGER",
       "examples": [
-       "18",
-       "48",
-       "44"
+       "5",
+       "6",
+       "7"
       ],
       "description": ""
      },
@@ -2567,9 +2567,9 @@
       "name": "description_length",
       "type": "INTEGER",
       "examples": [
-       "263",
-       "808",
-       "216"
+       "4",
+       "8",
+       "15"
       ],
       "description": ""
      },
@@ -2579,7 +2579,7 @@
       "examples": [
        "1",
        "2",
-       "4"
+       "3"
       ],
       "description": ""
      },
@@ -2587,9 +2587,9 @@
       "name": "weight_g",
       "type": "INTEGER",
       "examples": [
-       "355",
-       "2800",
-       "2200"
+       "2",
+       "25",
+       "50"
       ],
       "description": "Weight in grams. NULL when missing or 0 in the source."
      },
@@ -2597,9 +2597,9 @@
       "name": "length_cm",
       "type": "INTEGER",
       "examples": [
-       "22",
-       "30",
-       "37"
+       "7",
+       "8",
+       "9"
       ],
       "description": ""
      },
@@ -2607,9 +2607,9 @@
       "name": "height_cm",
       "type": "INTEGER",
       "examples": [
-       "16",
-       "30",
-       "10"
+       "2",
+       "3",
+       "4"
       ],
       "description": ""
      },
@@ -2617,9 +2617,9 @@
       "name": "width_cm",
       "type": "INTEGER",
       "examples": [
-       "12",
-       "30",
-       "32"
+       "6",
+       "7",
+       "8"
       ],
       "description": ""
      },
@@ -2627,9 +2627,9 @@
       "name": "volume_cm3",
       "type": "INTEGER",
       "examples": [
-       "4224",
-       "27000",
-       "11840"
+       "168",
+       "288",
+       "352"
       ],
       "description": "Length x height x width. NULL when one of them is missing."
      }
@@ -2651,9 +2651,9 @@
       "name": "zip_code_prefix",
       "type": "VARCHAR",
       "examples": [
-       "02372",
-       "02804",
-       "02976"
+       "01001",
+       "01021",
+       "01022"
       ],
       "description": ""
      },
@@ -2661,9 +2661,9 @@
       "name": "city",
       "type": "VARCHAR",
       "examples": [
-       "sao paulo",
-       "guarulhos",
-       "mogi das cruzes"
+       "04482255",
+       "abadia de goias",
+       "afonso claudio"
       ],
       "description": ""
      },
@@ -2671,9 +2671,9 @@
       "name": "state",
       "type": "VARCHAR",
       "examples": [
-       "SP",
-       "RJ",
-       "CE"
+       "AC",
+       "AM",
+       "BA"
       ],
       "description": ""
      },
@@ -2681,9 +2681,9 @@
       "name": "lat",
       "type": "DOUBLE",
       "examples": [
-       "-23.46",
-       "-23.48",
-       "-23.48"
+       "-32.08",
+       "-31.76",
+       "-31.75"
       ],
       "description": "Average latitude of the zip prefix. NULL when the zip has no known position."
      },
@@ -2691,9 +2691,9 @@
       "name": "lng",
       "type": "DOUBLE",
       "examples": [
-       "-46.62",
-       "-46.7",
-       "-46.72"
+       "-67.81",
+       "-63.89",
+       "-61.96"
       ],
       "description": "Average longitude of the zip prefix. NULL when the zip has no known position."
      }
@@ -2745,9 +2745,9 @@
       "name": "purchase_date",
       "type": "DATE",
       "examples": [
-       "2017-11-21",
-       "2017-07-22",
-       "2018-07-12"
+       "2016-09-04",
+       "2016-09-05",
+       "2016-09-15"
       ],
       "description": "Purchase day of the order. NULL would mean an item without an order."
      },
@@ -2755,9 +2755,9 @@
       "name": "purchase_month",
       "type": "DATE",
       "examples": [
-       "2017-11-01",
-       "2017-07-01",
-       "2018-07-01"
+       "2016-09-01",
+       "2016-10-01",
+       "2016-12-01"
       ],
       "description": ""
      },
@@ -2765,9 +2765,9 @@
       "name": "order_status",
       "type": "VARCHAR",
       "examples": [
-       "delivered",
-       "invoiced",
-       "shipped"
+       "approved",
+       "canceled",
+       "delivered"
       ],
       "description": ""
      },
@@ -2775,8 +2775,8 @@
       "name": "is_revenue_order",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "Copied from fct_orders. Filter on it before summing item_value as revenue."
      },
@@ -2784,8 +2784,8 @@
       "name": "is_in_analysis_window",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "Copied from fct_orders."
      },
@@ -2793,9 +2793,9 @@
       "name": "shipping_limit_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-12-04T20:58:30",
-       "2017-07-27T06:43:16",
-       "2018-07-18T20:35:21"
+       "2016-09-19T00:15:34",
+       "2016-09-19T23:11:33",
+       "2016-10-08T10:34:01"
       ],
       "description": ""
      },
@@ -2803,9 +2803,9 @@
       "name": "price",
       "type": "DECIMAL(12,2)",
       "examples": [
-       "179.00",
-       "59.00",
-       "199.90"
+       "0.85",
+       "1.20",
+       "2.20"
       ],
       "description": "Item price, without freight."
      },
@@ -2813,9 +2813,9 @@
       "name": "freight_value",
       "type": "DECIMAL(12,2)",
       "examples": [
-       "20.13",
-       "15.16",
-       "34.57"
+       "0.00",
+       "0.01",
+       "0.02"
       ],
       "description": "Freight of this item."
      },
@@ -2823,9 +2823,9 @@
       "name": "item_value",
       "type": "DECIMAL(13,2)",
       "examples": [
-       "199.13",
-       "74.16",
-       "234.47"
+       "6.08",
+       "7.28",
+       "9.09"
       ],
       "description": "price + freight_value. Adds up to order_value."
      }
@@ -2859,9 +2859,9 @@
       "name": "customer_state",
       "type": "VARCHAR",
       "examples": [
-       "SP",
-       "RS",
-       "BA"
+       "AC",
+       "AL",
+       "AM"
       ],
       "description": "State of the delivery address of this order (two letters)."
      },
@@ -2869,9 +2869,9 @@
       "name": "order_status",
       "type": "VARCHAR",
       "examples": [
-       "delivered",
-       "invoiced",
-       "canceled"
+       "approved",
+       "canceled",
+       "created"
       ],
       "description": "Status in the source (delivered, shipped, canceled, unavailable, ...)."
      },
@@ -2879,8 +2879,8 @@
       "name": "is_revenue_order",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "The status is not canceled or unavailable, and the order has at least one item."
      },
@@ -2888,9 +2888,9 @@
       "name": "purchased_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-11-21T20:51:20",
-       "2017-07-22T13:53:20",
-       "2018-07-12T20:24:08"
+       "2016-09-04T21:15:19",
+       "2016-09-05T00:15:34",
+       "2016-09-13T15:24:19"
       ],
       "description": "When the customer placed the order."
      },
@@ -2898,9 +2898,9 @@
       "name": "purchase_date",
       "type": "DATE",
       "examples": [
-       "2017-11-21",
-       "2017-07-22",
-       "2018-07-12"
+       "2016-09-04",
+       "2016-09-05",
+       "2016-09-13"
       ],
       "description": "Day of purchase. Joins to dim_date."
      },
@@ -2908,9 +2908,9 @@
       "name": "purchase_month",
       "type": "DATE",
       "examples": [
-       "2017-11-01",
-       "2017-07-01",
-       "2018-07-01"
+       "2016-09-01",
+       "2016-10-01",
+       "2016-12-01"
       ],
       "description": "First day of the purchase month."
      },
@@ -2918,8 +2918,8 @@
       "name": "is_in_analysis_window",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "Purchased between the analysis_start and analysis_end vars, both included."
      },
@@ -2929,7 +2929,7 @@
       "examples": [
        "1",
        "2",
-       "4"
+       "3"
       ],
       "description": "Position among the person's revenue orders, 1 = first. Counts the whole history, also orders before the analysis window. NULL when not a revenue order."
      },
@@ -2937,8 +2937,8 @@
       "name": "is_first_order",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "order_number is 1. NULL when not a revenue order."
      },
@@ -2946,9 +2946,9 @@
       "name": "days_since_previous_order",
       "type": "DOUBLE",
       "examples": [
-       "28.4",
-       "302.6",
-       "43.51"
+       "0",
+       "0.01",
+       "0.02"
       ],
       "description": "Days since the person's previous revenue order. NULL for the first one."
      },
@@ -2966,8 +2966,8 @@
       "name": "is_first_purchase",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "purchase_number is 1. True for every order of the first purchase day, so count distinct customers, not rows. NULL when not a revenue order."
      },
@@ -2975,9 +2975,9 @@
       "name": "days_since_previous_purchase",
       "type": "BIGINT",
       "examples": [
-       "28",
-       "303",
-       "43"
+       "1",
+       "2",
+       "3"
       ],
       "description": "Whole days since the person's previous purchase day, at least 1. NULL for the first purchase."
      },
@@ -2985,9 +2985,9 @@
       "name": "n_items",
       "type": "BIGINT",
       "examples": [
+       "0",
        "1",
-       "2",
-       "3"
+       "2"
       ],
       "description": "Number of items, 0 when the order has none."
      },
@@ -2995,8 +2995,8 @@
       "name": "n_products",
       "type": "BIGINT",
       "examples": [
+       "0",
        "1",
-       "3",
        "2"
       ],
       "description": "Number of different products."
@@ -3005,8 +3005,8 @@
       "name": "n_sellers",
       "type": "BIGINT",
       "examples": [
-       "1",
        "0",
+       "1",
        "2"
       ],
       "description": "Number of different sellers."
@@ -3015,9 +3015,9 @@
       "name": "items_value",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "179.00",
-       "59.00",
-       "199.90"
+       "0.00",
+       "0.85",
+       "2.20"
       ],
       "description": "Sum of item prices, without freight."
      },
@@ -3025,9 +3025,9 @@
       "name": "freight_value",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "20.13",
-       "15.16",
-       "34.57"
+       "0.00",
+       "5.70",
+       "5.82"
       ],
       "description": "Sum of freight."
      },
@@ -3035,9 +3035,9 @@
       "name": "order_value",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "199.13",
-       "74.16",
-       "234.47"
+       "0.00",
+       "9.59",
+       "10.07"
       ],
       "description": "items_value + freight_value. This is the revenue definition."
      },
@@ -3045,9 +3045,9 @@
       "name": "payment_value",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "199.13",
-       "74.16",
-       "234.47"
+       "0.00",
+       "9.59",
+       "10.07"
       ],
       "description": "Sum of the payments. Kept apart from order_value because the two do not always match."
      },
@@ -3055,9 +3055,9 @@
       "name": "n_payments",
       "type": "BIGINT",
       "examples": [
+       "0",
        "1",
-       "2",
-       "3"
+       "2"
       ],
       "description": ""
      },
@@ -3065,8 +3065,8 @@
       "name": "main_payment_type",
       "type": "VARCHAR",
       "examples": [
-       "credit_card",
        "boleto",
+       "credit_card",
        "debit_card"
       ],
       "description": "Type of the largest payment."
@@ -3075,9 +3075,9 @@
       "name": "max_installments",
       "type": "INTEGER",
       "examples": [
-       "10",
+       "0",
        "1",
-       "4"
+       "2"
       ],
       "description": "Highest number of installments among the payments."
      },
@@ -3094,9 +3094,9 @@
       "name": "approved_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-11-21T20:58:30",
-       "2017-07-23T06:43:16",
-       "2018-07-12T20:35:21"
+       "2016-09-15T12:16:38",
+       "2016-10-04T09:43:32",
+       "2016-10-04T10:18:57"
       ],
       "description": ""
      },
@@ -3104,9 +3104,9 @@
       "name": "shipped_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-11-23T20:22:18",
-       "2017-07-25T22:24:33",
-       "2018-07-19T11:40:00"
+       "2016-10-08T10:34:01",
+       "2016-10-08T13:46:32",
+       "2016-10-08T14:46:49"
       ],
       "description": ""
      },
@@ -3114,9 +3114,9 @@
       "name": "delivered_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-12-27T20:58:29",
-       "2017-08-14T18:42:36",
-       "2018-07-20T19:40:46"
+       "2016-10-11T13:46:32",
+       "2016-10-11T14:46:49",
+       "2016-10-13T03:10:34"
       ],
       "description": ""
      },
@@ -3124,9 +3124,9 @@
       "name": "estimated_delivery_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-12-14",
-       "2017-08-17",
-       "2018-07-24"
+       "2016-09-30",
+       "2016-10-04",
+       "2016-10-20"
       ],
       "description": ""
      },
@@ -3134,8 +3134,8 @@
       "name": "is_delivered",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "The status is 'delivered'."
      },
@@ -3152,9 +3152,9 @@
       "name": "days_to_deliver",
       "type": "DOUBLE",
       "examples": [
-       "36",
-       "23.2",
-       "7.97"
+       "0.53",
+       "0.78",
+       "0.86"
       ],
       "description": "Days from purchase to delivery. Only for delivered orders without a date issue."
      },
@@ -3162,9 +3162,9 @@
       "name": "days_late",
       "type": "DOUBLE",
       "examples": [
-       "13",
-       "-3",
-       "-4"
+       "-147",
+       "-140",
+       "-135"
       ],
       "description": "Calendar days between the promised and the real delivery date. Negative = early, 0 = on the promised day. NULL in the same cases as days_to_deliver."
      },
@@ -3172,8 +3172,8 @@
       "name": "is_late",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "days_late is above 0. NULL in the same cases as days_to_deliver."
      },
@@ -3182,8 +3182,8 @@
       "type": "INTEGER",
       "examples": [
        "1",
-       "5",
-       "4"
+       "2",
+       "3"
       ],
       "description": "Score from 1 to 5 of the order's latest answered review. NULL without a review."
      },
@@ -3191,8 +3191,8 @@
       "name": "has_review_comment",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "That review has a title or a message. NULL without a review."
      },
@@ -3200,9 +3200,9 @@
       "name": "review_answered_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2017-12-19T20:49:50",
-       "2017-08-18T10:51:40",
-       "2018-07-24T02:16:29"
+       "2016-10-07T18:32:28",
+       "2016-10-11T14:31:29",
+       "2016-10-16T03:20:17"
       ],
       "description": ""
      }
@@ -3218,9 +3218,9 @@
       "name": "cohort_month",
       "type": "DATE",
       "examples": [
-       "2018-01-01",
-       "2018-02-01",
-       "2017-11-01"
+       "2017-01-01",
+       "2017-02-01",
+       "2017-03-01"
       ],
       "description": "Month of the customers' first purchase."
      },
@@ -3238,9 +3238,9 @@
       "name": "calendar_month",
       "type": "DATE",
       "examples": [
-       "2018-01-01",
-       "2018-02-01",
-       "2018-03-01"
+       "2017-01-01",
+       "2017-02-01",
+       "2017-03-01"
       ],
       "description": "cohort_month + months_since_first."
      },
@@ -3256,9 +3256,9 @@
       "name": "cohort_size",
       "type": "BIGINT",
       "examples": [
-       "6951",
-       "6356",
-       "7188"
+       "752",
+       "1690",
+       "2325"
       ],
       "description": "Customers whose first purchase is in cohort_month."
      },
@@ -3266,9 +3266,9 @@
       "name": "active_customers",
       "type": "BIGINT",
       "examples": [
-       "26",
-       "23",
-       "25"
+       "0",
+       "1",
+       "2"
       ],
       "description": "Customers of the cohort with a purchase in this month, after their first purchase day."
      },
@@ -3276,9 +3276,9 @@
       "name": "retention_rate",
       "type": "DOUBLE",
       "examples": [
-       "0.00374",
-       "0.003309",
-       "0.003597"
+       "0",
+       "0.0001839",
+       "0.0002824"
       ],
       "description": "active_customers / cohort_size."
      },
@@ -3286,9 +3286,9 @@
       "name": "cumulative_repeat_rate",
       "type": "DOUBLE",
       "examples": [
-       "0.00374",
-       "0.007049",
-       "0.01065"
+       "0.001945",
+       "0.00266",
+       "0.002943"
       ],
       "description": "Share of the cohort that made a second purchase by the end of this month."
      },
@@ -3296,9 +3296,9 @@
       "name": "revenue",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "1080695.60",
-       "3650.85",
-       "3685.98"
+       "0.00",
+       "47.05",
+       "62.33"
       ],
       "description": "Revenue of the cohort's purchases in this month, the first purchase included."
      },
@@ -3306,9 +3306,9 @@
       "name": "cumulative_revenue_per_customer",
       "type": "DOUBLE",
       "examples": [
-       "155.5",
-       "156",
-       "156.5"
+       "149.4",
+       "150.2",
+       "150.5"
       ],
       "description": "Revenue of the cohort up to this month, divided by cohort_size."
      }
@@ -3330,9 +3330,9 @@
       "name": "first_purchase_date",
       "type": "DATE",
       "examples": [
-       "2017-12-12",
-       "2017-08-25",
-       "2017-09-06"
+       "2017-01-05",
+       "2017-01-06",
+       "2017-01-07"
       ],
       "description": ""
      },
@@ -3340,9 +3340,9 @@
       "name": "last_purchase_date",
       "type": "DATE",
       "examples": [
-       "2017-12-12",
-       "2017-08-25",
-       "2017-09-06"
+       "2017-01-05",
+       "2017-01-06",
+       "2017-01-07"
       ],
       "description": ""
      },
@@ -3350,9 +3350,9 @@
       "name": "cohort_month",
       "type": "DATE",
       "examples": [
-       "2017-12-01",
-       "2017-08-01",
-       "2017-09-01"
+       "2017-01-01",
+       "2017-02-01",
+       "2017-03-01"
       ],
       "description": ""
      },
@@ -3360,9 +3360,9 @@
       "name": "recency_days",
       "type": "BIGINT",
       "examples": [
-       "232",
-       "341",
-       "329"
+       "1",
+       "2",
+       "3"
       ],
       "description": "Days from the last purchase to as_of_date (at least 1)."
      },
@@ -3380,9 +3380,9 @@
       "name": "monetary",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "90.88",
-       "90.89",
-       "90.90"
+       "10.07",
+       "10.89",
+       "11.63"
       ],
       "description": "Revenue (item prices + freight) up to the end of the window."
      },
@@ -3390,9 +3390,9 @@
       "name": "r_score",
       "type": "BIGINT",
       "examples": [
-       "3",
+       "1",
        "2",
-       "4"
+       "3"
       ],
       "description": "Recency quintile, 5 = most recent. Ties are split by customer_unique_id."
      },
@@ -3410,9 +3410,9 @@
       "name": "m_score",
       "type": "BIGINT",
       "examples": [
-       "3",
        "1",
-       "2"
+       "2",
+       "3"
       ],
       "description": "Monetary quintile, 5 = highest spend."
      },
@@ -3429,9 +3429,9 @@
       "name": "segment",
       "type": "VARCHAR",
       "examples": [
-       "Hibernating",
-       "New low-value",
-       "Lost"
+       "At risk",
+       "Can't lose",
+       "Champions"
       ],
       "description": "From the seed rfm_segment_map, which has exactly one row per score combination. not_null and the unique key above mean every customer has exactly one segment."
      }
@@ -3453,9 +3453,9 @@
       "name": "first_purchase_date",
       "type": "DATE",
       "examples": [
-       "2018-05-15",
-       "2018-02-14",
-       "2018-08-01"
+       "2016-09-04",
+       "2016-09-15",
+       "2016-10-03"
       ],
       "description": "Day of the first purchase."
      },
@@ -3463,9 +3463,9 @@
       "name": "last_source_purchase_date",
       "type": "DATE",
       "examples": [
-       "2018-05-15",
-       "2018-02-14",
-       "2018-08-01"
+       "2016-09-04",
+       "2016-09-15",
+       "2016-10-03"
       ],
       "description": "Latest purchase date among the orders the features come from. Always equal to first_purchase_date (tested): no later purchase is used."
      },
@@ -3473,9 +3473,9 @@
       "name": "features_known_at",
       "type": "TIMESTAMP",
       "examples": [
-       "2018-06-03T07:12:39",
-       "2018-04-19T19:07:02",
-       "2018-08-15T15:00:54"
+       "2016-10-16T03:20:17",
+       "2016-10-17T21:02:49",
+       "2016-10-18T13:24:17"
       ],
       "description": "When the last of these facts became known (delivery or review answer). Delivery and review come after the purchase by nature; a model using them can only score the customer then."
      },
@@ -3493,9 +3493,9 @@
       "name": "order_value",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "46.85",
-       "17.64",
-       "199.20"
+       "9.59",
+       "10.07",
+       "10.89"
       ],
       "description": "Item prices + freight of the first purchase, in BRL."
      },
@@ -3505,7 +3505,7 @@
       "examples": [
        "1",
        "2",
-       "4"
+       "3"
       ],
       "description": "Items in the first purchase."
      },
@@ -3513,9 +3513,9 @@
       "name": "freight_share",
       "type": "DOUBLE",
       "examples": [
-       "0.3891",
-       "0.7993",
-       "0.3022"
+       "0",
+       "0.004235",
+       "0.00564"
       ],
       "description": "Freight / order value (0 to 1)."
      },
@@ -3523,9 +3523,9 @@
       "name": "main_category",
       "type": "VARCHAR",
       "examples": [
-       "watches_gifts",
-       "baby",
-       "garden_tools"
+       "agro_industry_and_commerce",
+       "air_conditioning",
+       "art"
       ],
       "description": "Category (English, else Portuguese, else 'unknown') of the most expensive item."
      },
@@ -3543,9 +3543,9 @@
       "name": "payment_type",
       "type": "VARCHAR",
       "examples": [
+       "boleto",
        "credit_card",
-       "voucher",
-       "boleto"
+       "debit_card"
       ],
       "description": "Payment type of the largest order."
      },
@@ -3553,9 +3553,9 @@
       "name": "installments",
       "type": "INTEGER",
       "examples": [
-       "2",
+       "0",
        "1",
-       "8"
+       "2"
       ],
       "description": "Highest number of installments."
      },
@@ -3572,9 +3572,9 @@
       "name": "promised_delivery_days",
       "type": "BIGINT",
       "examples": [
-       "15",
-       "27",
-       "22"
+       "3",
+       "4",
+       "5"
       ],
       "description": "Days between the purchase and the delivery date promised at checkout (the longest, if the first purchase has several orders). Known at checkout."
      },
@@ -3582,9 +3582,9 @@
       "name": "days_to_deliver",
       "type": "DOUBLE",
       "examples": [
-       "6.76",
-       "64.79",
-       "8.34"
+       "0.53",
+       "0.78",
+       "0.86"
       ],
       "description": "Days from purchase to delivery (NULL if not delivered or dates unusable)."
      },
@@ -3592,9 +3592,9 @@
       "name": "days_late",
       "type": "DOUBLE",
       "examples": [
-       "-8",
-       "37",
-       "-7"
+       "-147",
+       "-140",
+       "-135"
       ],
       "description": "Calendar days after the promised date (negative = early)."
      },
@@ -3611,9 +3611,9 @@
       "name": "review_score",
       "type": "INTEGER",
       "examples": [
-       "3",
        "1",
-       "4"
+       "2",
+       "3"
       ],
       "description": "Lowest review score given to the first purchase (NULL without review)."
      },
@@ -3621,8 +3621,8 @@
       "name": "has_review_comment",
       "type": "BOOLEAN",
       "examples": [
-       "True",
-       "False"
+       "False",
+       "True"
       ],
       "description": "The review has a title or a message."
      },
@@ -3630,9 +3630,9 @@
       "name": "customer_state",
       "type": "VARCHAR",
       "examples": [
-       "RJ",
-       "MG",
-       "BA"
+       "AC",
+       "AL",
+       "AM"
       ],
       "description": "State of the first order's delivery address."
      },
@@ -3640,9 +3640,9 @@
       "name": "seller_distance_km",
       "type": "DOUBLE",
       "examples": [
-       "382.1",
-       "351.3",
-       "324"
+       "0",
+       "0.1",
+       "0.4"
       ],
       "description": "Great-circle distance between the customer's and the main item seller's zip prefix centres. NULL when either has no coordinates."
      },
@@ -3650,9 +3650,9 @@
       "name": "purchase_month",
       "type": "BIGINT",
       "examples": [
-       "5",
+       "1",
        "2",
-       "8"
+       "3"
       ],
       "description": "Month of the first purchase (1-12)."
      },
@@ -3660,9 +3660,9 @@
       "name": "purchase_weekday",
       "type": "BIGINT",
       "examples": [
+       "1",
        "2",
-       "3",
-       "1"
+       "3"
       ],
       "description": "ISO weekday of the first purchase (1 = Monday)."
      }
@@ -3678,9 +3678,9 @@
       "name": "segment_order",
       "type": "INTEGER",
       "examples": [
-       "5",
-       "3",
-       "4"
+       "1",
+       "2",
+       "3"
       ],
       "description": ""
      },
@@ -3688,9 +3688,9 @@
       "name": "segment",
       "type": "VARCHAR",
       "examples": [
-       "Promising new",
+       "At risk",
        "Can't lose",
-       "At risk"
+       "Champions"
       ],
       "description": "Primary key."
      },
@@ -3698,9 +3698,9 @@
       "name": "definition",
       "type": "VARCHAR",
       "examples": [
-       "F 1, R 4-5, M 4-5",
-       "F 2+, R 1-2, M 4-5",
-       "F 2+, R 1-2, M 1-3"
+       "F 1, R 1",
+       "F 1, R 2-3",
+       "F 1, R 4-5, M 1-3"
       ],
       "description": "The scores that put a customer in this segment (R, F tier, M)."
      },
@@ -3708,9 +3708,9 @@
       "name": "action",
       "type": "VARCHAR",
       "examples": [
-       "A second-purchase coupon sent once the order is delivered, v",
        "A personal win-back offer on their usual category, before th",
-       "One reminder email with free shipping on the next order"
+       "A second-purchase coupon sent once the order is delivered, v",
+       "A thank-you note with picks from the categories they already"
       ],
       "description": "One concrete action for this segment."
      },
@@ -3718,9 +3718,9 @@
       "name": "n_customers",
       "type": "BIGINT",
       "examples": [
-       "13871",
+       "107",
        "424",
-       "107"
+       "539"
       ],
       "description": "Customers in the segment."
      },
@@ -3728,9 +3728,9 @@
       "name": "pct_customers",
       "type": "DOUBLE",
       "examples": [
-       "0.1568",
+       "0.001209",
        "0.004792",
-       "0.001209"
+       "0.006091"
       ],
       "description": "Share of all scored customers (0 to 1)."
      },
@@ -3738,9 +3738,9 @@
       "name": "revenue",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "4202425.19",
-       "155422.65",
-       "10348.64"
+       "10348.64",
+       "134725.23",
+       "155422.65"
       ],
       "description": "Revenue of these customers up to the end of the window."
      },
@@ -3748,9 +3748,9 @@
       "name": "pct_revenue",
       "type": "DOUBLE",
       "examples": [
-       "0.2862",
-       "0.01058",
-       "0.0007047"
+       "0.0007047",
+       "0.009174",
+       "0.01058"
       ],
       "description": "Share of all their revenue (0 to 1)."
      },
@@ -3758,9 +3758,9 @@
       "name": "avg_r_score",
       "type": "DOUBLE",
       "examples": [
-       "4.5",
-       "1.63",
-       "1.62"
+       "1",
+       "1.62",
+       "1.63"
       ],
       "description": ""
      },
@@ -3769,8 +3769,8 @@
       "type": "DOUBLE",
       "examples": [
        "1",
-       "2.075",
-       "2.009"
+       "2.009",
+       "2.054"
       ],
       "description": ""
      },
@@ -3778,9 +3778,9 @@
       "name": "avg_monetary",
       "type": "DOUBLE",
       "examples": [
-       "303",
-       "366.6",
-       "96.72"
+       "73.15",
+       "96.72",
+       "159.8"
       ],
       "description": ""
      },
@@ -3788,9 +3788,9 @@
       "name": "avg_recency_days",
       "type": "DOUBLE",
       "examples": [
+       "79.3",
        "85.5",
-       "346.1",
-       "348.7"
+       "85.7"
       ],
       "description": "Average days since the last purchase, at as_of_date."
      }
@@ -3806,9 +3806,9 @@
       "name": "month_start",
       "type": "DATE",
       "examples": [
-       "2016-09-01",
-       "2016-10-01",
-       "2016-12-01"
+       "2016-01-01",
+       "2016-02-01",
+       "2016-03-01"
       ],
       "description": "Primary key, first day of the month."
      },
@@ -3816,9 +3816,9 @@
       "name": "year_month",
       "type": "VARCHAR",
       "examples": [
-       "2016-09",
-       "2016-10",
-       "2016-12"
+       "2016-01",
+       "2016-02",
+       "2016-03"
       ],
       "description": ""
      },
@@ -3835,9 +3835,9 @@
       "name": "orders",
       "type": "BIGINT",
       "examples": [
-       "2",
-       "290",
-       "1"
+       "0",
+       "1",
+       "2"
       ],
       "description": "Revenue orders."
      },
@@ -3845,9 +3845,9 @@
       "name": "revenue",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "279.69",
-       "51354.52",
-       "19.62"
+       "0.00",
+       "19.62",
+       "166.46"
       ],
       "description": "Sum of order_value (item prices + freight) of revenue orders."
      },
@@ -3855,9 +3855,9 @@
       "name": "items_revenue",
       "type": "DECIMAL(38,2)",
       "examples": [
-       "207.86",
-       "44507.30",
-       "10.90"
+       "0.00",
+       "10.90",
+       "145.00"
       ],
       "description": "Sum of item prices of revenue orders, without freight."
      },
@@ -3865,9 +3865,9 @@
       "name": "active_customers",
       "type": "BIGINT",
       "examples": [
-       "2",
-       "287",
-       "1"
+       "0",
+       "1",
+       "2"
       ],
       "description": "People with at least one revenue order in the month."
      },
@@ -3875,9 +3875,9 @@
       "name": "new_customers",
       "type": "BIGINT",
       "examples": [
-       "2",
-       "287",
-       "1"
+       "0",
+       "1",
+       "2"
       ],
       "description": "People whose first purchase is in the month."
      },
@@ -3895,9 +3895,9 @@
       "name": "avg_order_value",
       "type": "DOUBLE",
       "examples": [
+       "19.62",
        "139.8",
-       "177.1",
-       "19.62"
+       "146.7"
       ],
       "description": "revenue / orders."
      },
@@ -3907,7 +3907,7 @@
       "examples": [
        "0",
        "0.0103",
-       "0.0445"
+       "0.0163"
       ],
       "description": "Share of revenue orders that are not the person's first (0 to 1)."
      },
@@ -3925,9 +3925,9 @@
       "name": "late_delivery_rate",
       "type": "DOUBLE",
       "examples": [
-       "1",
+       "0",
        "0.0075",
-       "0"
+       "0.0116"
       ],
       "description": "Late orders / delivered orders without a date issue, among revenue orders (0 to 1). By purchase month, not delivery month."
      },
@@ -3935,9 +3935,9 @@
       "name": "avg_days_to_deliver",
       "type": "DOUBLE",
       "examples": [
-       "54.81",
-       "19.6",
-       "4.69"
+       "4.69",
+       "7.73",
+       "8.96"
       ],
       "description": "Average days from purchase to delivery, by purchase month."
      },
@@ -3946,8 +3946,8 @@
       "type": "DOUBLE",
       "examples": [
        "1",
-       "3.82",
-       "5"
+       "3.76",
+       "3.82"
       ],
       "description": "Average review score of the revenue orders that have a review."
      },
@@ -3955,9 +3955,9 @@
       "name": "all_orders",
       "type": "BIGINT",
       "examples": [
-       "4",
-       "324",
-       "1"
+       "0",
+       "1",
+       "4"
       ],
       "description": "Orders of every status."
      },
@@ -3965,9 +3965,9 @@
       "name": "canceled_orders",
       "type": "BIGINT",
       "examples": [
+       "0",
        "2",
-       "24",
-       "0"
+       "3"
       ],
       "description": "Orders with status 'canceled' ('unavailable' is not included)."
      },
@@ -3975,9 +3975,9 @@
       "name": "cancel_rate",
       "type": "DOUBLE",
       "examples": [
-       "0.5",
-       "0.0741",
-       "0"
+       "0",
+       "0.0019",
+       "0.0022"
       ],
       "description": "canceled_orders / all_orders (0 to 1)."
      }
